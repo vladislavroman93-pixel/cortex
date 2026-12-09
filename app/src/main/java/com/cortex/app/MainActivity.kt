@@ -142,7 +142,6 @@ fun CortexApp() {
                         Icon(Icons.Default.Add, contentDescription = "Новый чат")
                     }
                 }
-                HorizontalDivider()
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(chats, key = { it.id }) { chat ->
                         NavigationDrawerItem(
@@ -187,16 +186,16 @@ fun CortexApp() {
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
-                        selected = reasoningEnabled,
-                        onClick = { reasoningEnabled = !reasoningEnabled },
-                        label = { Text("Рассуждение") }
-                    )
-                    FilterChip(
-                        selected = searchEnabled,
-                        onClick = { searchEnabled = !searchEnabled },
-                        label = { Text("Поиск") }
-                    )
+                    Button(
+                        onClick = { reasoningEnabled = !reasoningEnabled }
+                    ) {
+                        Text(if (reasoningEnabled) "Рассуждение: ВКЛ" else "Рассуждение: ВЫКЛ")
+                    }
+                    Button(
+                        onClick = { searchEnabled = !searchEnabled }
+                    ) {
+                        Text(if (searchEnabled) "Поиск: ВКЛ" else "Поиск: ВЫКЛ")
+                    }
                 }
                 if (statusError != null) {
                     Text(
@@ -238,7 +237,6 @@ fun CortexApp() {
                         }
                     }
                 }
-                HorizontalDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
