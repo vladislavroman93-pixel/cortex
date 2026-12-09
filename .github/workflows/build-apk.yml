@@ -17,20 +17,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build Debug APK
         run: |
-          set -o pipefail
           if [ -x ./gradlew ]; then
-            ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+            ./gradlew assembleDebug --stacktrace > gradle-out.txt 2>&1
+            code=$?
           else
-            gradle assembleDebug --stacktrace 2>&1 | tee build.log
+            gradle assembleDebug --stacktrace > gradle-out.txt 2>&1
+            code=$?
           fi
-          status=$?
-          if [ $status -ne 0 ]; then
-            echo "=== ERROR SUMMARY ==="
-            grep -nE "(error:|FAILURE:|Could not find|Could not resolve|Unresolved reference|ripple-android)" build.log | head -n 30 || true
-            echo "=== TAIL OF BUILD LOG ==="
-            tail -n 80 build.log
+          cat gradle-out.txt
+          if [ $code -ne 0 ]; then
+            echo "=== LAST 35 LINES ==="
+            tail -n 35 gradle-out.txt
           fi
-          exit $status
+          exit $code
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
