@@ -27,6 +27,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 private const val BASE_URL = "http://a1346218.xsph.ru:8000"
+
 data class ChatItem(val id: String, val title: String)
 data class ChatMessage(val role: String, val text: String)
 private data class ChatReply(val chatId: String, val replyText: String)
@@ -34,7 +35,11 @@ private data class ChatReply(val chatId: String, val replyText: String)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { CortexApp() } }
+        setContent {
+            MaterialTheme {
+                CortexApp()
+            }
+        }
     }
 }
 
@@ -56,8 +61,14 @@ fun CortexApp() {
     fun loadChats() {
         scope.launch {
             withContext(Dispatchers.IO) { fetchChats() }
-                .onSuccess { chats.clear(); chats.addAll(it); statusError = null }
-                .onFailure { statusError = it.message ?: "Ошибка загрузки чатов" }
+                .onSuccess {
+                    chats.clear()
+                    chats.addAll(it)
+                    statusError = null
+                }
+                .onFailure {
+                    statusError = it.message ?: "Ошибка загрузки чатов"
+                }
         }
     }
 
@@ -66,8 +77,14 @@ fun CortexApp() {
         activeChatTitle = chat.title
         scope.launch {
             withContext(Dispatchers.IO) { fetchMessages(chat.id) }
-                .onSuccess { messages.clear(); messages.addAll(it); statusError = null }
-                .onFailure { statusError = it.message ?: "Ошибка загрузки сообщений" }
+                .onSuccess {
+                    messages.clear()
+                    messages.addAll(it)
+                    statusError = null
+                }
+                .onFailure {
+                    statusError = it.message ?: "Ошибка загрузки сообщений"
+                }
         }
     }
 
@@ -92,25 +109,36 @@ fun CortexApp() {
             isSending = false
             res.onSuccess { reply ->
                 if (reply.chatId.isNotBlank()) activeChatId = reply.chatId
-                if (reply.replyText.isNotBlank()) messages.add(ChatMessage("assistant", reply.replyText))
+                if (reply.replyText.isNotBlank()) {
+                    messages.add(ChatMessage("assistant", reply.replyText))
+                }
                 loadChats()
-            }.onFailure { statusError = it.message ?: "Ошибка отправки" }
+            }.onFailure {
+                statusError = it.message ?: "Ошибка отправки"
+            }
         }
     }
 
-    LaunchedEffect(Unit) { loadChats() }
+    LaunchedEffect(Unit) {
+        loadChats()
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Чаты", style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { startNewChat(); scope.launch { drawerState.close() } }) {
+                    IconButton(onClick = {
+                        startNewChat()
+                        scope.launch { drawerState.close() }
+                    }) {
                         Icon(Icons.Default.Add, contentDescription = "Новый чат")
                     }
                 }
@@ -120,7 +148,10 @@ fun CortexApp() {
                         NavigationDrawerItem(
                             label = { Text(chat.title, maxLines = 1) },
                             selected = chat.id == activeChatId,
-                            onClick = { openChat(chat); scope.launch { drawerState.close() } },
+                            onClick = {
+                                openChat(chat)
+                                scope.launch { drawerState.close() }
+                            },
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                         )
                     }
@@ -145,9 +176,15 @@ fun CortexApp() {
                 )
             }
         ) { pad ->
-            Column(modifier = Modifier.fillMaxSize().padding(pad)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(pad)
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
@@ -170,7 +207,9 @@ fun CortexApp() {
                     )
                 }
                 LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -183,18 +222,27 @@ fun CortexApp() {
                             Card(
                                 modifier = Modifier.widthIn(max = 320.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (isUser) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceVariant
+                                    containerColor = if (isUser) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    }
                                 )
                             ) {
-                                Text(msg.text, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = msg.text,
+                                    modifier = Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
                         }
                     }
                 }
                 HorizontalDivider()
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -205,7 +253,10 @@ fun CortexApp() {
                         placeholder = { Text("Сообщение в Cortex...") },
                         maxLines = 4
                     )
-                    Button(onClick = { sendMessage() }, enabled = !isSending && inputText.isNotBlank()) {
+                    Button(
+                        onClick = { sendMessage() },
+                        enabled = !isSending && inputText.isNotBlank()
+                    ) {
                         Icon(Icons.Default.Send, contentDescription = "Отправить")
                     }
                 }
@@ -238,7 +289,12 @@ private fun fetchMessages(chatId: String): Result<List<ChatMessage>> = runCatchi
     }
 }
 
-private fun postChatMessage(chatId: String?, message: String, reasoning: Boolean, search: Boolean): Result<ChatReply> = runCatching {
+private fun postChatMessage(
+    chatId: String?,
+    message: String,
+    reasoning: Boolean,
+    search: Boolean
+): Result<ChatReply> = runCatching {
     val payload = JSONObject().apply {
         put("message", message)
         if (!chatId.isNullOrBlank()) put("chat_id", chatId)
@@ -254,14 +310,19 @@ private fun postChatMessage(chatId: String?, message: String, reasoning: Boolean
 
 private fun httpGet(urlStr: String): String {
     val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-        requestMethod = "GET"; connectTimeout = 10000; readTimeout = 15000
+        requestMethod = "GET"
+        connectTimeout = 10000
+        readTimeout = 15000
     }
     return readResponse(conn)
 }
 
 private fun httpPostJson(urlStr: String, body: String): String {
     val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-        requestMethod = "POST"; connectTimeout = 10000; readTimeout = 30000; doOutput = true
+        requestMethod = "POST"
+        connectTimeout = 10000
+        readTimeout = 30000
+        doOutput = true
         setRequestProperty("Content-Type", "application/json; charset=UTF-8")
     }
     OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
@@ -275,5 +336,7 @@ private fun readResponse(conn: HttpURLConnection): String {
         val text = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
         if (code !in 200..299) error("HTTP $code: $text")
         return text
-    } finally { conn.disconnect() }
+    } finally {
+        conn.disconnect()
+    }
 }
