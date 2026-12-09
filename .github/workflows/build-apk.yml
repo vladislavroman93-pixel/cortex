@@ -16,7 +16,19 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
       - name: Build Debug APK
-        run: if [ -x ./gradlew ]; then ./gradlew assembleDebug --stacktrace; else gradle assembleDebug --stacktrace; fi
+        run: |
+          set -o pipefail
+          if [ -x ./gradlew ]; then
+            ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+          else
+            gradle assembleDebug --stacktrace 2>&1 | tee build.log
+          fi
+          status=$?
+          if [ $status -ne 0 ]; then
+            echo "=== KEY FAILURE LINES ==="
+            grep -E "(^e: |Could not resolve|Caused by:|FAILURE:|Execution failed for task)" build.log | head -n 40 || tail -n 50 build.log
+          fi
+          exit $status
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
