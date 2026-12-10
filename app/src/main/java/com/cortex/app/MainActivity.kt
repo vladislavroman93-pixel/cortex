@@ -2696,26 +2696,31 @@ class MainActivity : ComponentActivity() {
       function inlineFormat(text) {
         const tokens = [];
         const stash = (html) => {
-          const id = "T" + tokens.length + "";
+          const id = " T" + tokens.length + " ";
           tokens.push(html);
           return id;
         };
 
         let work = String(text ?? "");
-        work = work.replace(/`([^`\n]+)`/g, (_, code) => stash('<code class="inline">' + esc(code) + "</code>"));
-        work = work.replace(/\$([^$\n]{1,120})\$/g, (_, expr) => stash('<span class="math-inline">' + esc(expr.trim()) + "</span>"));
+        work = work.replace(/`([^`
+]+)`/g, (_, code) => stash('<code class="inline">' + esc(code) + "</code>"));
+        work = work.replace(/\$([^$
+]{1,120})\$/g, (_, expr) => stash('<span class="math-inline">' + esc(expr.trim()) + "</span>"));
 
         let outStr = esc(work);
         outStr = outStr.replace(/\*\*([^\s*](?:[^*]*[^\s*])?)\*\*/g, "<strong>$1</strong>");
         outStr = outStr.replace(/~~([^\s~](?:[^~]*[^\s~])?)~~/g, "<del>$1</del>");
-        outStr = outStr.replace(/\*([^\s*\n](?:[^*\n]*[^\s*\n])?)\*/g, "<em>$1</em>");
+        outStr = outStr.replace(/\*([^\s*
+](?:[^*
+]*[^\s*
+])?)\*/g, "<em>$1</em>");
         outStr = outStr.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
           const safe = sanitizeUrl(href);
           if (!safe) return label;
           return '<a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
         });
 
-        return outStr.replace(/T(\d+)/g, (_, idx) => tokens[Number(idx)] || "");
+        return outStr.replace(/ T(\d+) /g, (_, idx) => tokens[Number(idx)] || "");
       }
 
       function splitThinkTags(rawText, explicitReasoning) {
@@ -2727,7 +2732,9 @@ class MainActivity : ComponentActivity() {
         }).trim();
         const combined = [explicitReasoning ? String(explicitReasoning).trim() : "", ...extracted]
           .filter(Boolean)
-          .join("");
+          .join("
+
+");
         return { reasoning: combined, answer: combined ? cleaned : text };
       }
 
@@ -2742,7 +2749,8 @@ class MainActivity : ComponentActivity() {
       }
 
       function extractCodeMeta(code, lang) {
-        const lines = String(code || "").split("\n");
+        const lines = String(code || "").split("
+");
         let fileName = "snippet." + extForLang(lang);
         if (lines.length) {
           const m = lines[0].match(/^(?:\/\/|#|<!--|--|\/\*)\s*(?:file(?:name)?|path)\s*:\s*([^\s*]+)(?:\s*-->|\s*\*\/)?$/i);
@@ -2817,8 +2825,282 @@ class MainActivity : ComponentActivity() {
         const cells = [];
         let cur = "";
         for (let i = 0; i < s.length; i++) {
-          if (s[i] === "\" && s[i + 1] === "|") {\n            cur += "|";            i++;          } else if (s[i] === "|") {            cells.push(cur.trim());            cur = "";          } else {            cur += s[i];          }        }        cells.push(cur.trim());        return cells;      }      function parseTable(lines) {        if (lines.length < 2 || !lines[0].includes("|") || !lines[1].includes("|")) return null;        const sepCells = splitTableRow(lines[1]);        if (!sepCells.length || !sepCells.every((c) => /^:?-{3,}:?$/.test(c))) return null;        const aligns = sepCells.map((c) => {          if (c.startsWith(":") && c.endsWith(":")) return "center";          if (c.endsWith(":")) return "right";          return "left";        });        const headers = splitTableRow(lines[0]);        const rows = lines.slice(2).map(splitTableRow);        const wrap = document.createElement("div");        wrap.className = "table-wrap";        const table = document.createElement("table");        const thead = document.createElement("thead");        const headTr = document.createElement("tr");        headers.forEach((hText, idx) => {          const th = document.createElement("th");          if (aligns[idx] && aligns[idx] !== "left") th.style.textAlign = aligns[idx];          th.innerHTML = inlineFormat(hText);          headTr.appendChild(th);        });        thead.appendChild(headTr);        table.appendChild(thead);        if (rows.length) {          const tbody = document.createElement("tbody");          rows.forEach((rCells) => {            const tr = document.createElement("tr");            headers.forEach((_, idx) => {              const td = document.createElement("td");              if (aligns[idx] && aligns[idx] !== "left") td.style.textAlign = aligns[idx];              td.innerHTML = inlineFormat(rCells[idx] ?? "");              tr.appendChild(td);            });            tbody.appendChild(tr);          });          table.appendChild(tbody);        }        wrap.appendChild(table);        return wrap;      }      function renderSources(container, sources) {        const existing = container.querySelector(".sources-row");        if (existing) existing.remove();        if (!Array.isArray(sources) || !sources.length) return;        const row = document.createElement("div");        row.className = "sources-row";        sources.forEach((src, i) => {          const rawUrl = typeof src === "string" ? src : (src.url || src.link || src.href || "");          const safe = sanitizeUrl(rawUrl);          if (!safe) return;          const label = (typeof src === "object" && (src.title || src.name)) || safe;          const a = document.createElement("a");          a.className = "source-chip";          a.href = safe;          a.target = "_blank";          a.rel = "noopener noreferrer";          a.title = label + " — " + safe;          a.textContent = "[" + (i + 1) + "] " + label;          row.appendChild(a);        });        if (row.children.length) container.appendChild(row);      }      function appendCodeCard(container, code, lang) {        const cleanCode = String(code || "").replace(/$/, "");        const meta = extractCodeMeta(cleanCode, lang);        const wrap = document.createElement("div");        wrap.className = "code-block";        const head = document.createElement("div");        head.className = "code-head";        const cMeta = document.createElement("div");        cMeta.className = "code-meta";        const lbl = document.createElement("span");        lbl.textContent = lang || "code";        const fname = document.createElement("span");        fname.className = "code-name";        fname.textContent = meta.fileName;        const lcnt = document.createElement("span");        lcnt.className = "code-lines";        lcnt.textContent = meta.lineCount + " стр.";        cMeta.appendChild(lbl);        cMeta.appendChild(fname);        cMeta.appendChild(lcnt);        const cBtns = document.createElement("div");        cBtns.className = "code-btns";        if (/^html?$/i.test(lang)) {          const prevBtn = document.createElement("button");          prevBtn.type = "button";          prevBtn.textContent = "preview";          prevBtn.addEventListener("click", () => openHtmlPreview(cleanCode));          cBtns.appendChild(prevBtn);        }        const saveBtn = document.createElement("button");        saveBtn.type = "button";        saveBtn.textContent = "save";        saveBtn.addEventListener("click", () => downloadCode(cleanCode, lang, meta.fileName));        const copyBtn = document.createElement("button");        copyBtn.type = "button";        copyBtn.className = "copy-btn";        copyBtn.textContent = "copy";        copyBtn.addEventListener("click", async () => {          const ok = await copyTextToClipboard(cleanCode);          if (ok) {            copyBtn.textContent = "copied";            copyBtn.classList.add("copied");            if (navigator.vibrate) navigator.vibrate(8);            setTimeout(() => {              copyBtn.textContent = "copy";              copyBtn.classList.remove("copied");            }, 1400);          } else {            copyBtn.textContent = "err";            setTimeout(() => { copyBtn.textContent = "copy"; }, 1400);          }        });        cBtns.appendChild(saveBtn);        cBtns.appendChild(copyBtn);        head.appendChild(cMeta);        head.appendChild(cBtns);        const pre = document.createElement("pre");        const c = document.createElement("code");        c.textContent = cleanCode;        pre.appendChild(c);        wrap.appendChild(head);        wrap.appendChild(pre);        container.appendChild(wrap);      }      function renderProse(container, prose) {        if (!prose || !prose.trim()) return;        const mathSplit = prose.trim().split(/(\$\$[\s\S]+?\$\$)/g);        mathSplit.forEach((chunk) => {          const trimmedChunk = chunk.trim();          if (!trimmedChunk) return;          if (trimmedChunk.startsWith("$$") && trimmedChunk.endsWith("$$") && trimmedChunk.length > 4) {            const mb = document.createElement("div");            mb.className = "math-block";            mb.textContent = trimmedChunk.slice(2, -2).trim();            container.appendChild(mb);            return;          }          trimmedChunk.split(/{2,}/).forEach((block) => {            const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);            if (!lines.length) return;            const tbl = parseTable(lines);            if (tbl) { container.appendChild(tbl); return; }            const h = lines[0].match(/^(#{1,3})\s+(.*)$/);            if (lines.length === 1 && h) {              const hEl = document.createElement("h" + h[1].length);              hEl.innerHTML = inlineFormat(h[2]);              container.appendChild(hEl);              return;            }            if (lines.every((l) => /^>\s?/.test(l))) {              const bq = document.createElement("blockquote");              bq.innerHTML = lines.map((l) => inlineFormat(l.replace(/^>\s?/, ""))).join("<br>");              container.appendChild(bq);              return;            }            if (lines.every((l) => /^[-*•]\s+/.test(l))) {              const ul = document.createElement("ul");              lines.forEach((l) => {                const li = document.createElement("li");                li.innerHTML = inlineFormat(l.replace(/^[-*•]\s+/, ""));                ul.appendChild(li);              });              container.appendChild(ul);              return;            }            if (lines.every((l) => /^\d+\.\s+/.test(l))) {              const ol = document.createElement("ol");              lines.forEach((l) => {                const li = document.createElement("li");                li.innerHTML = inlineFormat(l.replace(/^\d+\.\s+/, ""));                ol.appendChild(li);              });              container.appendChild(ol);              return;            }            const p = document.createElement("p");            p.innerHTML = inlineFormat(block).replace(//g, "<br>");            container.appendChild(p);          });        });      }      function renderMd(container, raw, opts) {        opts = opts || {};        container.innerHTML = "";        const parsed = splitThinkTags(raw, opts.reasoning);        if (parsed.reasoning) {          const det = document.createElement("details");          det.className = "think-box";          const sum = document.createElement("summary");          sum.textContent = "Ход рассуждений";          const tBody = document.createElement("div");          tBody.className = "think-body";          tBody.textContent = parsed.reasoning;          det.appendChild(sum);          det.appendChild(tBody);          container.appendChild(det);        }        const sourceText = parsed.answer;        const fenceRegex = /```([a-zA-Z0-9_-]*)?([\s\S]*?)```/g;        let lastIdx = 0;        let match;        while ((match = fenceRegex.exec(sourceText)) !== null) {          renderProse(container, sourceText.slice(lastIdx, match.index));          appendCodeCard(container, match[2], (match[1] || "code").trim());          lastIdx = fenceRegex.lastIndex;        }        const tail = sourceText.slice(lastIdx);        const openFenceMatch = tail.match(/```([a-zA-Z0-9_-]*)?([\s\S]*)$/);        if (openFenceMatch) {          renderProse(container, tail.slice(0, openFenceMatch.index));          appendCodeCard(container, openFenceMatch[2], (openFenceMatch[1] || "code").trim());        } else {          renderProse(container, tail);        }        if (Array.isArray(opts.sources) && opts.sources.length) {          renderSources(container, opts.sources);        }      }      /* ─── Scroll, Turns & Thinking Blossom ──────────────────── */
-function createActionIcon(type) {        const ns = "http://www.w3.org/2000/svg";
+          if (s[i] === "\" && s[i + 1] === "|") {
+            cur += "|";
+            i++;
+          } else if (s[i] === "|") {
+            cells.push(cur.trim());
+            cur = "";
+          } else {
+            cur += s[i];
+          }
+        }
+        cells.push(cur.trim());
+        return cells;
+      }
+
+      function parseTable(lines) {
+        if (lines.length < 2 || !lines[0].includes("|") || !lines[1].includes("|")) return null;
+        const sepCells = splitTableRow(lines[1]);
+        if (!sepCells.length || !sepCells.every((c) => /^:?-{3,}:?$/.test(c))) return null;
+
+        const aligns = sepCells.map((c) => {
+          if (c.startsWith(":") && c.endsWith(":")) return "center";
+          if (c.endsWith(":")) return "right";
+          return "left";
+        });
+        const headers = splitTableRow(lines[0]);
+        const rows = lines.slice(2).map(splitTableRow);
+
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headTr = document.createElement("tr");
+
+        headers.forEach((hText, idx) => {
+          const th = document.createElement("th");
+          if (aligns[idx] && aligns[idx] !== "left") th.style.textAlign = aligns[idx];
+          th.innerHTML = inlineFormat(hText);
+          headTr.appendChild(th);
+        });
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+
+        if (rows.length) {
+          const tbody = document.createElement("tbody");
+          rows.forEach((rCells) => {
+            const tr = document.createElement("tr");
+            headers.forEach((_, idx) => {
+              const td = document.createElement("td");
+              if (aligns[idx] && aligns[idx] !== "left") td.style.textAlign = aligns[idx];
+              td.innerHTML = inlineFormat(rCells[idx] ?? "");
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+          table.appendChild(tbody);
+        }
+        wrap.appendChild(table);
+        return wrap;
+      }
+
+      function renderSources(container, sources) {
+        const existing = container.querySelector(".sources-row");
+        if (existing) existing.remove();
+        if (!Array.isArray(sources) || !sources.length) return;
+
+        const row = document.createElement("div");
+        row.className = "sources-row";
+        sources.forEach((src, i) => {
+          const rawUrl = typeof src === "string" ? src : (src.url || src.link || src.href || "");
+          const safe = sanitizeUrl(rawUrl);
+          if (!safe) return;
+          const label = (typeof src === "object" && (src.title || src.name)) || safe;
+          const a = document.createElement("a");
+          a.className = "source-chip";
+          a.href = safe;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.title = label + " — " + safe;
+          a.textContent = "[" + (i + 1) + "] " + label;
+          row.appendChild(a);
+        });
+        if (row.children.length) container.appendChild(row);
+      }
+
+      function appendCodeCard(container, code, lang) {
+        const cleanCode = String(code || "").replace(/
+$/, "");
+        const meta = extractCodeMeta(cleanCode, lang);
+        const wrap = document.createElement("div");
+        wrap.className = "code-block";
+
+        const head = document.createElement("div");
+        head.className = "code-head";
+
+        const cMeta = document.createElement("div");
+        cMeta.className = "code-meta";
+        const lbl = document.createElement("span");
+        lbl.textContent = lang || "code";
+        const fname = document.createElement("span");
+        fname.className = "code-name";
+        fname.textContent = meta.fileName;
+        const lcnt = document.createElement("span");
+        lcnt.className = "code-lines";
+        lcnt.textContent = meta.lineCount + " стр.";
+        cMeta.appendChild(lbl);
+        cMeta.appendChild(fname);
+        cMeta.appendChild(lcnt);
+
+        const cBtns = document.createElement("div");
+        cBtns.className = "code-btns";
+
+        if (/^html?$/i.test(lang)) {
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.textContent = "preview";
+          prevBtn.addEventListener("click", () => openHtmlPreview(cleanCode));
+          cBtns.appendChild(prevBtn);
+        }
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.textContent = "save";
+        saveBtn.addEventListener("click", () => downloadCode(cleanCode, lang, meta.fileName));
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "copy";
+        copyBtn.addEventListener("click", async () => {
+          const ok = await copyTextToClipboard(cleanCode);
+          if (ok) {
+            copyBtn.textContent = "copied";
+            copyBtn.classList.add("copied");
+            if (navigator.vibrate) navigator.vibrate(8);
+            setTimeout(() => {
+              copyBtn.textContent = "copy";
+              copyBtn.classList.remove("copied");
+            }, 1400);
+          } else {
+            copyBtn.textContent = "err";
+            setTimeout(() => { copyBtn.textContent = "copy"; }, 1400);
+          }
+        });
+
+        cBtns.appendChild(saveBtn);
+        cBtns.appendChild(copyBtn);
+        head.appendChild(cMeta);
+        head.appendChild(cBtns);
+
+        const pre = document.createElement("pre");
+        const c = document.createElement("code");
+        c.textContent = cleanCode;
+        pre.appendChild(c);
+
+        wrap.appendChild(head);
+        wrap.appendChild(pre);
+        container.appendChild(wrap);
+      }
+
+      function renderProse(container, prose) {
+        if (!prose || !prose.trim()) return;
+        const mathSplit = prose.trim().split(/(\$\$[\s\S]+?\$\$)/g);
+        mathSplit.forEach((chunk) => {
+          const trimmedChunk = chunk.trim();
+          if (!trimmedChunk) return;
+
+          if (trimmedChunk.startsWith("$$") && trimmedChunk.endsWith("$$") && trimmedChunk.length > 4) {
+            const mb = document.createElement("div");
+            mb.className = "math-block";
+            mb.textContent = trimmedChunk.slice(2, -2).trim();
+            container.appendChild(mb);
+            return;
+          }
+
+          trimmedChunk.split(/
+{2,}/).forEach((block) => {
+            const lines = block.split("
+").map((l) => l.trim()).filter(Boolean);
+            if (!lines.length) return;
+
+            const tbl = parseTable(lines);
+            if (tbl) { container.appendChild(tbl); return; }
+
+            const h = lines[0].match(/^(#{1,3})\s+(.*)$/);
+            if (lines.length === 1 && h) {
+              const hEl = document.createElement("h" + h[1].length);
+              hEl.innerHTML = inlineFormat(h[2]);
+              container.appendChild(hEl);
+              return;
+            }
+
+            if (lines.every((l) => /^>\s?/.test(l))) {
+              const bq = document.createElement("blockquote");
+              bq.innerHTML = lines.map((l) => inlineFormat(l.replace(/^>\s?/, ""))).join("<br>");
+              container.appendChild(bq);
+              return;
+            }
+
+            if (lines.every((l) => /^[-*•]\s+/.test(l))) {
+              const ul = document.createElement("ul");
+              lines.forEach((l) => {
+                const li = document.createElement("li");
+                li.innerHTML = inlineFormat(l.replace(/^[-*•]\s+/, ""));
+                ul.appendChild(li);
+              });
+              container.appendChild(ul);
+              return;
+            }
+
+            if (lines.every((l) => /^\d+\.\s+/.test(l))) {
+              const ol = document.createElement("ol");
+              lines.forEach((l) => {
+                const li = document.createElement("li");
+                li.innerHTML = inlineFormat(l.replace(/^\d+\.\s+/, ""));
+                ol.appendChild(li);
+              });
+              container.appendChild(ol);
+              return;
+            }
+
+            const p = document.createElement("p");
+            p.innerHTML = inlineFormat(block).replace(/
+/g, "<br>");
+            container.appendChild(p);
+          });
+        });
+      }
+
+      function renderMd(container, raw, opts) {
+        opts = opts || {};
+        container.innerHTML = "";
+
+        const parsed = splitThinkTags(raw, opts.reasoning);
+        if (parsed.reasoning) {
+          const det = document.createElement("details");
+          det.className = "think-box";
+          const sum = document.createElement("summary");
+          sum.textContent = "Ход рассуждений";
+          const tBody = document.createElement("div");
+          tBody.className = "think-body";
+          tBody.textContent = parsed.reasoning;
+          det.appendChild(sum);
+          det.appendChild(tBody);
+          container.appendChild(det);
+        }
+
+        const sourceText = parsed.answer;
+        const fenceRegex = /```([a-zA-Z0-9_-]*)
+?([\s\S]*?)```/g;
+        let lastIdx = 0;
+        let match;
+
+        while ((match = fenceRegex.exec(sourceText)) !== null) {
+          renderProse(container, sourceText.slice(lastIdx, match.index));
+          appendCodeCard(container, match[2], (match[1] || "code").trim());
+          lastIdx = fenceRegex.lastIndex;
+        }
+
+        const tail = sourceText.slice(lastIdx);
+        const openFenceMatch = tail.match(/```([a-zA-Z0-9_-]*)
+?([\s\S]*)$/);
+        if (openFenceMatch) {
+          renderProse(container, tail.slice(0, openFenceMatch.index));
+          appendCodeCard(container, openFenceMatch[2], (openFenceMatch[1] || "code").trim());
+        } else {
+          renderProse(container, tail);
+        }
+
+        if (Array.isArray(opts.sources) && opts.sources.length) {
+          renderSources(container, opts.sources);
+        }
+      }
+
+      /* ─── Scroll, Turns & Thinking Blossom ──────────────────── */
+      function createActionIcon(type) {
+        const ns = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(ns, "svg");
         svg.setAttribute("viewBox", "0 0 24 24");
         svg.setAttribute("fill", "none");
@@ -3188,7 +3470,8 @@ function createActionIcon(type) {        const ns = "http://www.w3.org/2000/svg"
         const title = el.chatTitle.textContent || "cortex";
         const lines = ["# " + title, ""];
         const sys = getCurrentSysPrompt();
-        if (sys) lines.push("> **Системная инструкция:** " + sys.replace(/\n+/g, " "), "");
+        if (sys) lines.push("> **Системная инструкция:** " + sys.replace(/
++/g, " "), "");
 
         const turnEls = state.turnsWrap ? Array.from(state.turnsWrap.querySelectorAll(".turn")) : [];
         if (!turnEls.length) return;
@@ -3201,7 +3484,8 @@ function createActionIcon(type) {        const ns = "http://www.w3.org/2000/svg"
         });
 
         const safeFile = title.replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, "_").slice(0, 32) || "chat";
-        downloadTextFile(lines.join("\n"), "text/markdown;charset=utf-8", safeFile + ".md");
+        downloadTextFile(lines.join("
+"), "text/markdown;charset=utf-8", safeFile + ".md");
       }
       window.CortexExportMarkdown = exportChatMarkdown;
 
@@ -3844,10 +4128,15 @@ function createActionIcon(type) {        const ns = "http://www.w3.org/2000/svg"
       function buildLocalFallbackReply(text, atts, sysPrompt) {
         const clean = (text || "").trim();
         const attNote = atts && atts.length
-          ? "\n\n*Приложено файлов:* " + atts.map((a) => a.name).join(", ")
+          ? "
+
+*Приложено файлов:* " + atts.map((a) => a.name).join(", ")
           : "";
         const sysNote = sysPrompt
-          ? "\n\n> Активна системная инструкция: " + sysPrompt.replace(/\n+/g, " ")
+          ? "
+
+> Активна системная инструкция: " + sysPrompt.replace(/
++/g, " ")
           : "";
 
         if (!clean && atts && atts.length) {
@@ -3859,7 +4148,9 @@ function createActionIcon(type) {        const ns = "http://www.w3.org/2000/svg"
           return "Привет! Я **Cortex** — сейчас работаю в локальном резервном режиме (бэкенд `/chat` не подключён или не отвечает). Поддерживаю историю чатов, системные инструкции, предпросмотр HTML-кода, камеру и экспорт в `.md`." + sysNote;
         }
 
-        return "Сервер `/chat` не ответил — переключился на локальный ответ.Вы написали: **" + clean + "**." + attNote + sysNote;
+        return "Сервер `/chat` не ответил — переключился на локальный ответ.
+
+Вы написали: **" + clean + "**." + attNote + sysNote;
       }
 
       async function streamLocalReply(assistant, fullText, reasoningText, signal) {
@@ -3976,16 +4267,23 @@ function createActionIcon(type) {        const ns = "http://www.w3.org/2000/svg"
                   const { value, done } = await reader.read();
                   if (done) break;
                   buf += dec.decode(value, { stream: true });
-                  const blocks = buf.split(/\n?\n\n?\n/);
+                  const blocks = buf.split(/
+?
+
+?
+/);
                   buf = blocks.pop() || "";
                   for (const block of blocks) {
                     const dataLines = block
-                      .split(/\n?\n/)
+                      .split(/
+?
+/)
                       .map((l) => l.trim())
                       .filter((l) => l.startsWith("data:"))
                       .map((l) => l.slice(5).trim());
                     if (!dataLines.length) continue;
-                    const p = dataLines.join("\n").trim();
+                    const p = dataLines.join("
+").trim();
                     if (!p || p === "[DONE]") continue;
                     try {
                       const j = JSON.parse(p);
