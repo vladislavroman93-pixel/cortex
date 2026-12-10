@@ -12,11 +12,13 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -29,6 +31,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
@@ -36,7 +39,16 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val RESET_FIRST_VISIT = false
         const val BASE_URL = "https://cortex.local/"
+        private const val BASE_HOST = "cortex.local"
         private const val BG = "#0F0E0D"
+
+        private const val PERM_READ_MEDIA_IMAGES = "android.permission.READ_MEDIA_IMAGES"
+        private const val PERM_READ_MEDIA_VIDEO = "android.permission.READ_MEDIA_VIDEO"
+        private const val PERM_READ_MEDIA_VISUAL_USER_SELECTED =
+            "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+
+        private val IMAGE_EXT = listOf(".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".bmp")
+        private val VIDEO_EXT = listOf(".mp4", ".mov", ".mkv", ".webm", ".3gp")
     }
 
     private lateinit var root: FrameLayout
@@ -88,6 +100,7 @@ class MainActivity : ComponentActivity() {
         if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
             cb(true)
         } else {
+            audioCallback?.invoke(false)
             audioCallback = cb
             audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -97,43 +110,35 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
 
     private fun requiredFilePermissions(params: WebChromeClient.FileChooserParams): List<String> {
+        val acceptTypes = params.acceptTypes.map { it.trim().lowercase() }
+        val wantsImages = acceptTypes.any { it.startsWith("image/") || it in IMAGE_EXT }
+        val wantsVideo = acceptTypes.any { it.startsWith("video/") || it in VIDEO_EXT }
+
+        if (!wantsImages && !wantsVideo) return emptyList()
+
         val out = ArrayList<String>()
-        val acceptTypes = params.acceptTypes.map { it.lowercase() }
-        val wantsImages = acceptTypes.any { it.startsWith("image/") || it in listOf(".png", ".jpg", ".jpeg", ".webp", ".gif") }
-        val wantsVideo = acceptTypes.any { it.startsWith("video/") || it in listOf(".mp4", ".mov", ".mkv", ".webm") }
+        fun addIfDeclared(perm: String) {
+            if (isDeclaredInManifest(perm)) out.add(perm)
+        }
 
         when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-                if (wantsImages && isDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES)) {
-                    out.add(Manifest.permission.READ_MEDIA_IMAGES)
-                }
-                if (wantsVideo && isDeclaredInManifest(Manifest.permission.READ_MEDIA_VIDEO)) {
-                    out.add(Manifest.permission.READ_MEDIA_VIDEO)
-                }
+            Build.VERSION.SDK_INT >= 34 -> {
+                if (wantsImages) addIfDeclared(PERM_READ_MEDIA_IMAGES)
+                if (wantsVideo) addIfDeclared(PERM_READ_MEDIA_VIDEO)
+                addIfDeclared(PERM_READ_MEDIA_VISUAL_USER_SELECTED)
             }
-            Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU -> {
-                if (wantsImages && isDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES)) {
-                    out.add(Manifest.permission.READ_MEDIA_IMAGES)
-                }
-                if (wantsVideo && isDeclaredInManifest(Manifest.permission.READ_MEDIA_VIDEO)) {
-                    out.add(Manifest.permission.READ_MEDIA_VIDEO)
-                }
-                if (!wantsImages && !wantsVideo && isDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES)) {
-                    out.add(Manifest.permission.READ_MEDIA_IMAGES)
-                }
+            Build.VERSION.SDK_INT >= 33 -> {
+                if (wantsImages) addIfDeclared(PERM_READ_MEDIA_IMAGES)
+                if (wantsVideo) addIfDeclared(PERM_READ_MEDIA_VIDEO)
             }
-            else -> {
-                if (isDeclaredInManifest(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                    out.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-                }
-            }
+            else -> addIfDeclared(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
         return out.distinct()
     }
 
     private fun isDeclaredInManifest(perm: String): Boolean {
         return try {
-            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val info = if (Build.VERSION.SDK_INT >= 33) {
                 packageManager.getPackageInfo(
                     packageName,
                     PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
@@ -148,7 +153,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchFileChooserIntent(params: WebChromeClient.FileChooserParams, callback: ValueCallback<Array<Uri>>) {
+    private fun launchFileChooserIntent(
+        params: WebChromeClient.FileChooserParams,
+        callback: ValueCallback<Array<Uri>>
+    ) {
         try {
             fileChooserLauncher.launch(params.createIntent())
         } catch (e: Exception) {
@@ -194,6 +202,7 @@ class MainActivity : ComponentActivity() {
         SettingsDialog.show(this, settingsStore, llm, {}, { settingsDialogOpen = false })
     }
 
+    @Suppress("DEPRECATION")
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -208,8 +217,7 @@ class MainActivity : ComponentActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        @Suppress("DEPRECATION")
-        if (android.os.Build.VERSION.SDK_INT < 35) {
+        if (Build.VERSION.SDK_INT < 35) {
             window.statusBarColor = Color.parseColor(BG)
             window.navigationBarColor = Color.parseColor(BG)
         }
@@ -223,7 +231,10 @@ class MainActivity : ComponentActivity() {
         webView = WebView(this)
         webView.setBackgroundColor(Color.parseColor(BG))
         webView.overScrollMode = View.OVER_SCROLL_NEVER
-        root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(
+            webView,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
         setContentView(root)
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -236,8 +247,6 @@ class MainActivity : ComponentActivity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            @Suppress("DEPRECATION")
-            databaseEnabled = true
             allowFileAccess = false
             allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
@@ -258,7 +267,7 @@ class MainActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host ?: ""
-                if (host == "cortex.local") return false
+                if (host == BASE_HOST) return false
                 val scheme = uri.scheme ?: ""
                 if (scheme == "http" || scheme == "https" || scheme == "mailto" || scheme == "tel") {
                     try {
@@ -267,6 +276,26 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 return true
+            }
+
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val uri = request.url
+                if (uri.host != BASE_HOST) return null
+                val path = (uri.path ?: "").trimStart('/')
+                return try {
+                    if (path.isEmpty()) throw IllegalArgumentException("empty path")
+                    val stream = assets.open(path)
+                    val ext = path.substringAfterLast('.', "").lowercase()
+                    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                        ?: "application/octet-stream"
+                    val encoding = if (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json")) "UTF-8" else null
+                    WebResourceResponse(mime, encoding, stream)
+                } catch (e: Exception) {
+                    WebResourceResponse(
+                        "text/plain", "UTF-8", 404, "Not Found",
+                        emptyMap(), ByteArrayInputStream(ByteArray(0))
+                    )
+                }
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -285,6 +314,10 @@ class MainActivity : ComponentActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
+                    if (request.origin?.host != BASE_HOST) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
                     val need = androidPermsFor(request).filter { !hasPermission(it) }
                     if (need.isEmpty()) {
                         grantAllowed(request)
@@ -296,24 +329,27 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pendingPermission === request) pendingPermission = null
+            }
+
             override fun onShowFileChooser(
                 view: WebView,
                 callback: ValueCallback<Array<Uri>>,
-                params: FileChooserParams
+                params: WebChromeClient.FileChooserParams
             ): Boolean {
                 filePathCallback?.onReceiveValue(null)
                 filePathCallback = callback
                 pendingFileParams = params
 
                 val missing = requiredFilePermissions(params).filter { !hasPermission(it) }
-                return if (missing.isEmpty()) {
+                if (missing.isEmpty()) {
                     pendingFileParams = null
                     launchFileChooserIntent(params, callback)
-                    true
                 } else {
                     filePermissionLauncher.launch(missing.toTypedArray())
-                    true
                 }
+                return true
             }
         }
 
@@ -327,33 +363,49 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun buildHtml(token: String): String {
-        var html = readAsset("index.html")
+        val html = readAsset("index.html")
         val inject = StringBuilder()
         if (RESET_FIRST_VISIT) {
             inject.append("<script>try{localStorage.removeItem('cortex_first_visit_done_v1')}catch(e){}</script>")
         }
         inject.append("<script>window.__CX_TOKEN=").append(JSONObject.quote(token)).append(";</script>")
         inject.append("<script>").append(readAsset("cortex_bridge.js")).append("</script>")
-        html = html.replaceFirst("<head>", "<head>" + inject)
-        return html
+
+        val match = Regex("<head[^>]*>", RegexOption.IGNORE_CASE).find(html)
+        return if (match != null) {
+            val at = match.range.last + 1
+            html.substring(0, at) + inject + html.substring(at)
+        } else {
+            inject.toString() + html
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) webView.onResume()
     }
 
     override fun onPause() {
-        speech.abort()
+        if (::speech.isInitialized) speech.abort()
+        if (::webView.isInitialized) webView.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
-        speech.release()
-        bridge.destroy()
+        if (::speech.isInitialized) speech.release()
+        if (::bridge.isInitialized) bridge.destroy()
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
         pendingFileParams = null
         pendingPermission?.deny()
         pendingPermission = null
-        webView.stopLoading()
-        root.removeView(webView)
-        webView.destroy()
+        audioCallback = null
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.removeJavascriptInterface("CortexNative")
+            if (::root.isInitialized) root.removeView(webView)
+            webView.destroy()
+        }
         super.onDestroy()
     }
 }
