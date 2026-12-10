@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f0e0d" />\n  <title>Cortex</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0e0d" />
+  <title>Cortex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" />
   <style>
     :root {
       --bg: #0f0e0d;
@@ -1740,7 +1744,8 @@
       </div>
       <button id="newChatBtn" class="new-chat" type="button"><span class="plus">＋</span><span>Новый чат</span></button>
       <div class="chat-search-wrap">
-        <input id="chatSearch" class="chat-search" type="search" placeholder="Поиск по чатам…" aria-label="Поиск по чатам" />\n      </div>
+        <input id="chatSearch" class="chat-search" type="search" placeholder="Поиск по чатам…" aria-label="Поиск по чатам" />
+      </div>
       <div class="sidebar-label">История</div>
       <div id="chatList" class="chat-list"></div>
       <div class="sidebar-foot">
@@ -1780,14 +1785,19 @@
           <svg viewBox="0 0 400 400" role="img" aria-label="Cortex">
             <defs>
               <radialGradient id="glow">
-                <stop offset="0" stop-color="#e0643a" stop-opacity="0.46" />\n                <stop offset="0.55" stop-color="#cf6143" stop-opacity="0.16" />
-                <stop offset="1" stop-color="#cf6143" stop-opacity="0" />\n              </radialGradient>
-              <path id="petal" d="M0,-8 C30,-40 34,-100 0,-135 C-34,-100 -30,-40 0,-8 Z" />\n            </defs>
+                <stop offset="0" stop-color="#e0643a" stop-opacity="0.46" />
+                <stop offset="0.55" stop-color="#cf6143" stop-opacity="0.16" />
+                <stop offset="1" stop-color="#cf6143" stop-opacity="0" />
+              </radialGradient>
+              <path id="petal" d="M0,-8 C30,-40 34,-100 0,-135 C-34,-100 -30,-40 0,-8 Z" />
+            </defs>
             <g id="flower">
-              <circle id="glowc" r="190" fill="url(#glow)" opacity="0" />\n              <g id="halo"></g>
+              <circle id="glowc" r="190" fill="url(#glow)" opacity="0" />
+              <g id="halo"></g>
               <g id="petals"></g>
               <g id="inner"></g>
-              <circle id="ring" r="22" fill="none" stroke="#ece6db" stroke-width="1.5" opacity="0" />\n              <circle id="dot" r="10" fill="#ece6db" />
+              <circle id="ring" r="22" fill="none" stroke="#ece6db" stroke-width="1.5" opacity="0" />
+              <circle id="dot" r="10" fill="#ece6db" />
             </g>
             <text id="word" x="200" y="318" text-anchor="middle"
                   font-family="Cormorant Garamond, Georgia, serif"
@@ -1847,7 +1857,9 @@
             </button>
           </div>
 
-          <input id="photoInput" type="file" accept="image/*" multiple hidden />\n          <input id="cameraFallbackInput" type="file" accept="image/*" capture hidden />\n          <input id="filesInput" type="file" accept="*/*" multiple hidden />
+          <input id="photoInput" type="file" accept="image/*" multiple hidden />
+          <input id="cameraFallbackInput" type="file" accept="image/*" capture hidden />
+          <input id="filesInput" type="file" accept="*/*" multiple hidden />
 
           <div class="tools" role="toolbar" aria-label="Инструменты">
             <button id="toolReasoning" class="tool" type="button" aria-pressed="false" title="Рассуждение — модель будет думать пошагово">
@@ -2000,7 +2012,8 @@
       }
 
       function render(t) {
-        dot.setAttribute("r", (10 * out(clamp(t / 0.45))).toFixed(2));\n        const rp = out(clamp((t - 0.15) / 0.52));
+        dot.setAttribute("r", (10 * out(clamp(t / 0.45))).toFixed(2));
+        const rp = out(clamp((t - 0.15) / 0.52));
         const rf = 1 - clamp((t - 3.75) / 0.45);
         ring.setAttribute("r", (10 + 12 * rp).toFixed(2));
         ring.setAttribute("opacity", (0.5 * rp * rf).toFixed(3));
@@ -2487,7 +2500,8 @@
       /* ─── Formatting, Math & Markdown Renderer ──────────────── */
       function esc(s) {
         return String(s ?? "")
-          .replace(/&/g, "&amp;")\n          .replace(/</g, "&lt;")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
       }
@@ -2505,14 +2519,16 @@
       function inlineFormat(text) {
         const tokens = [];
         const stash = (html) => {
-          const id = " T" + tokens.length + " ";
+          const id = "T" + tokens.length + "";
           tokens.push(html);
           return id;
         };
 
         let work = String(text ?? "");
-        work = work.replace(/`([^`\n]+)`/g, (_, code) => stash('<code class="inline">' + esc(code) + "</code>"));
-        work = work.replace(/\$([^$\n]{1,120})\$/g, (_, expr) => stash('<span class="math-inline">' + esc(expr.trim()) + "</span>"));
+        work = work.replace(/`([^`
+]+)`/g, (_, code) => stash('<code class="inline">' + esc(code) + "</code>"));
+        work = work.replace(/\$([^$
+]{1,120})\$/g, (_, expr) => stash('<span class="math-inline">' + esc(expr.trim()) + "</span>"));
 
         let outStr = esc(work);
         outStr = outStr.replace(/\*\*([^\s*](?:[^*]*[^\s*])?)\*\*/g, "<strong>$1</strong>");
@@ -2527,7 +2543,7 @@
           return '<a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
         });
 
-        return outStr.replace(/ T(\d+) /g, (_, idx) => tokens[Number(idx)] || "");
+        return outStr.replace(/T(\d+)/g, (_, idx) => tokens[Number(idx)] || "");
       }
 
       function splitThinkTags(rawText, explicitReasoning) {
@@ -2556,8 +2572,7 @@
       }
 
       function extractCodeMeta(code, lang) {
-        const lines = String(code || "").split("
-");
+        const lines = String(code || "").split("\n");
         let fileName = "snippet." + extForLang(lang);
         if (lines.length) {
           const m = lines[0].match(/^(?:\/\/|#|<!--|--|\/\*)\s*(?:file(?:name)?|path)\s*:\s*([^\s*]+)(?:\s*-->|\s*\*\/)?$/i);
@@ -2613,8 +2628,7 @@
       }
 
       function openHtmlPreview(htmlCode) {
-        const hardened = String(htmlCode || "").replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");
-        el.previewFrame.setAttribute("sandbox", "allow-scripts");
+        const hardened = String(htmlCode || "").replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");\n        el.previewFrame.setAttribute("sandbox", "allow-scripts");
         el.previewFrame.srcdoc = hardened;
         openModal(el.previewModal);
       }
@@ -2632,8 +2646,7 @@
         const cells = [];
         let cur = "";
         for (let i = 0; i < s.length; i++) {
-          if (s[i] === "\" && s[i + 1] === "|") {
-            cur += "|";
+          if (s[i] === "\" && s[i + 1] === "|") {\n            cur += "|";
             i++;
           } else if (s[i] === "|") {
             cells.push(cur.trim());
@@ -2717,7 +2730,8 @@
       }
 
       function appendCodeCard(container, code, lang) {
-        const cleanCode = String(code || "").replace(/\n$/, "");
+        const cleanCode = String(code || "").replace(/
+$/, "");
         const meta = extractCodeMeta(cleanCode, lang);
         const wrap = document.createElement("div");
         wrap.className = "code-block";
@@ -2805,9 +2819,9 @@
             return;
           }
 
-          trimmedChunk.split(/\n{2,}/).forEach((block) => {
-            const lines = block.split("
-").map((l) => l.trim()).filter(Boolean);
+          trimmedChunk.split(/
+{2,}/).forEach((block) => {
+            const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
             if (!lines.length) return;
 
             const tbl = parseTable(lines);
@@ -2851,7 +2865,8 @@
             }
 
             const p = document.createElement("p");
-            p.innerHTML = inlineFormat(block).replace(/\n/g, "<br>");
+            p.innerHTML = inlineFormat(block).replace(/
+/g, "<br>");
             container.appendChild(p);
           });
         });
@@ -2876,7 +2891,8 @@
         }
 
         const sourceText = parsed.answer;
-        const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g;
+        const fenceRegex = /```([a-zA-Z0-9_-]*)
+?([\s\S]*?)```/g;
         let lastIdx = 0;
         let match;
 
@@ -2887,7 +2903,8 @@
         }
 
         const tail = sourceText.slice(lastIdx);
-        const openFenceMatch = tail.match(/```([a-zA-Z0-9_-]*)\n?([\s\S]*)$/);
+        const openFenceMatch = tail.match(/```([a-zA-Z0-9_-]*)
+?([\s\S]*)$/);
         if (openFenceMatch) {
           renderProse(container, tail.slice(0, openFenceMatch.index));
           appendCodeCard(container, openFenceMatch[2], (openFenceMatch[1] || "code").trim());
@@ -3272,7 +3289,8 @@
         const title = el.chatTitle.textContent || "cortex";
         const lines = ["# " + title, ""];
         const sys = getCurrentSysPrompt();
-        if (sys) lines.push("> **Системная инструкция:** " + sys.replace(/\n+/g, " "), "");
+        if (sys) lines.push("> **Системная инструкция:** " + sys.replace(/
++/g, " "), "");
 
         const turnEls = state.turnsWrap ? Array.from(state.turnsWrap.querySelectorAll(".turn")) : [];
         if (!turnEls.length) return;
@@ -3285,8 +3303,7 @@
         });
 
         const safeFile = title.replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, "_").slice(0, 32) || "chat";
-        downloadTextFile(lines.join("
-"), "text/markdown;charset=utf-8", safeFile + ".md");
+        downloadTextFile(lines.join("\n"), "text/markdown;charset=utf-8", safeFile + ".md");
       }
       window.CortexExportMarkdown = exportChatMarkdown;
 
@@ -3473,7 +3490,8 @@
       function formatSize(bytes) {
         if (!Number.isFinite(bytes) || bytes <= 0) return "";
         if (bytes < 1024) return bytes + " Б";
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " КБ";\n        return (bytes / (1024 * 1024)).toFixed(1) + " МБ";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " КБ";
+        return (bytes / (1024 * 1024)).toFixed(1) + " МБ";
       }
 
       function compressImageFile(file) {
@@ -3928,14 +3946,11 @@
       function buildLocalFallbackReply(text, atts, sysPrompt) {
         const clean = (text || "").trim();
         const attNote = atts && atts.length
-          ? "
-
-*Приложено файлов:* " + atts.map((a) => a.name).join(", ")
+          ? "\n\n*Приложено файлов:* " + atts.map((a) => a.name).join(", ")
           : "";
         const sysNote = sysPrompt
-          ? "
-
-> Активна системная инструкция: " + sysPrompt.replace(/\n+/g, " ")
+          ? "\n\n> Активна системная инструкция: " + sysPrompt.replace(/
++/g, " ")
           : "";
 
         if (!clean && atts && atts.length) {
@@ -4081,8 +4096,7 @@
                       .filter((l) => l.startsWith("data:"))
                       .map((l) => l.slice(5).trim());
                     if (!dataLines.length) continue;
-                    const p = dataLines.join("
-").trim();
+                    const p = dataLines.join("\n").trim();
                     if (!p || p === "[DONE]") continue;
                     try {
                       const j = JSON.parse(p);
