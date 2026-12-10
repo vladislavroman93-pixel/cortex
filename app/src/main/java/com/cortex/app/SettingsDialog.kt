@@ -213,6 +213,10 @@ object SettingsDialog {
                 }
             }
         }
+        dialog.window?.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+        )
         dialog.setOnDismissListener { onClosed() }
         dialog.show()
     }

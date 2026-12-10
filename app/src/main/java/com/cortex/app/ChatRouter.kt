@@ -50,7 +50,7 @@ class ChatRouter(
         try {
             route(method.uppercase(), rawPath, body, sink, cancel)
             if (!sink.finished) sink.end()
-        } catch (_: CancelledException) {
+        } catch (ignored: CancelledException) {
             if (!sink.finished) sink.end()
         } catch (e: Throwable) {
             if (cancel.cancelled) {
@@ -85,7 +85,7 @@ class ChatRouter(
                     "PATCH" -> {
                         val title = try {
                             JSONObject(body).optString("title", "")
-                        } catch (_: Exception) {
+                        } catch (ignored: Exception) {
                             ""
                         }
                         if (title.isBlank()) json(sink, 400, JSONObject().put("detail", "title required"))

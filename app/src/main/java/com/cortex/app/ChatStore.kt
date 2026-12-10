@@ -15,7 +15,7 @@ class ChatStore(context: Context) {
         return try {
             if (!file.exists()) JSONArray()
             else JSONObject(file.readText(Charsets.UTF_8)).optJSONArray("chats") ?: JSONArray()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
             JSONArray()
         }
     }
@@ -28,7 +28,7 @@ class ChatStore(context: Context) {
                 file.writeText(tmp.readText(Charsets.UTF_8), Charsets.UTF_8)
                 tmp.delete()
             }
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
     }
 

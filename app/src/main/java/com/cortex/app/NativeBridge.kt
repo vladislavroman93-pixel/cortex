@@ -170,7 +170,8 @@ class NativeBridge(
                     dir.mkdirs()
                     File(dir, safe).writeBytes(bytes)
                 }
-                "Сохранено: " + safe
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "Сохранено в «Загрузки»: " + safe
+                else "Сохранено в папку приложения: " + safe
             } catch (e: Exception) {
                 "Не удалось сохранить: " + (e.message ?: safe)
             }

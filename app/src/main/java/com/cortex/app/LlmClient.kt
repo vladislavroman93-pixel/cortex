@@ -42,7 +42,7 @@ class CancelToken {
         }
         try {
             cb?.invoke()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
     }
 
@@ -55,7 +55,7 @@ class CancelToken {
         if (runNow) {
             try {
                 cb()
-            } catch (_: Exception) {
+            } catch (ignored: Exception) {
             }
         }
     }
@@ -78,7 +78,7 @@ class LlmStream(private val conn: HttpURLConnection, private val reader: Buffere
             if (payload == "[DONE]") return null
             val obj = try {
                 JSONObject(payload)
-            } catch (_: Exception) {
+            } catch (ignored: Exception) {
                 continue
             }
             if (obj.has("error") && !obj.isNull("error")) {
@@ -100,11 +100,11 @@ class LlmStream(private val conn: HttpURLConnection, private val reader: Buffere
     override fun close() {
         try {
             reader.close()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
         try {
             conn.disconnect()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
     }
 }
@@ -129,6 +129,7 @@ class LlmClient(context: Context) {
         var attempt = 0
         while (attempt < 3) {
             if (cancel.cancelled) throw CancelledException()
+            val startedAt = System.currentTimeMillis()
             try {
                 return openOnce(s, messages, cancel)
             } catch (e: LlmHttpException) {
@@ -143,10 +144,12 @@ class LlmClient(context: Context) {
             } catch (e: IOException) {
                 if (cancel.cancelled) throw CancelledException()
                 lastIo = e
+                // долгое ожидание (таймаут чтения) повторно не ждём: повторяем только быстрые сбои соединения
+                if (System.currentTimeMillis() - startedAt > 20000L) break
                 if (attempt == 0) {
                     try {
                         Thread.sleep(700)
-                    } catch (_: InterruptedException) {
+                    } catch (ignored: InterruptedException) {
                     }
                 } else {
                     break
@@ -166,6 +169,7 @@ class LlmClient(context: Context) {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("Accept", "text/event-stream")
+            conn.setRequestProperty("Accept-Encoding", "identity") // gzip буферизует SSE и ломает потоковый вывод
             if (s.isLocal) {
                 if (s.localKey.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer " + s.localKey)
             } else {
@@ -186,7 +190,7 @@ class LlmClient(context: Context) {
             if (code !in 200..299) {
                 val err = try {
                     conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-                } catch (_: Exception) {
+                } catch (ignored: Exception) {
                     ""
                 }
                 conn.disconnect()
@@ -255,7 +259,7 @@ class LlmClient(context: Context) {
             if (code !in 200..299) {
                 val err = try {
                     conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-                } catch (_: Exception) {
+                } catch (ignored: Exception) {
                     ""
                 }
                 throw LlmHttpException(code, err.take(2000))
@@ -329,7 +333,7 @@ class LlmClient(context: Context) {
                 override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
                     try {
                         def.checkServerTrusted(chain, authType)
-                    } catch (_: CertificateException) {
+                    } catch (ignored: CertificateException) {
                         custom.checkServerTrusted(chain, authType)
                     }
                 }
@@ -340,7 +344,7 @@ class LlmClient(context: Context) {
             val ctx = SSLContext.getInstance("TLS")
             ctx.init(null, arrayOf<TrustManager>(composite), null)
             ctx.socketFactory
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
             null
         }
     }

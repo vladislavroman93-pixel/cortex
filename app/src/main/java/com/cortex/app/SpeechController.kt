@@ -107,7 +107,7 @@ class SpeechController(
     fun stop() {
         try {
             recognizer?.stopListening()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
     }
 
@@ -115,7 +115,7 @@ class SpeechController(
         val gen = generation
         try {
             recognizer?.cancel()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
         finish(gen)
     }
@@ -123,7 +123,7 @@ class SpeechController(
     private fun destroy() {
         try {
             recognizer?.destroy()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
         }
         recognizer = null
     }

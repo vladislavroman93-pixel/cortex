@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -179,9 +180,15 @@ class MainActivity : ComponentActivity() {
                 if (scheme == "http" || scheme == "https" || scheme == "mailto" || scheme == "tel") {
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    } catch (_: Exception) {
+                    } catch (ignored: Exception) {
                     }
                 }
+                return true
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                // процесс рендера убит системой (память): пересоздаём экран вместо падения приложения
+                if (!isFinishing) runOnUiThread { recreate() }
                 return true
             }
 
