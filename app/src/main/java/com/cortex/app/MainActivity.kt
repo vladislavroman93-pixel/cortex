@@ -7,6 +7,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -33,7 +34,6 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
 
     companion object {
-        /** true -> стартовый цветок показывается при каждом запуске (для тестов). Перед релизом вернуть false. */
         const val RESET_FIRST_VISIT = false
         const val BASE_URL = "https://cortex.local/"
         private const val BG = "#0F0E0D"
@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var speech: SpeechController
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingFileParams: WebChromeClient.FileChooserParams? = null
     private var pendingPermission: PermissionRequest? = null
     private var audioCallback: ((Boolean) -> Unit)? = null
     private var settingsShownOnce = false
@@ -57,6 +58,16 @@ class MainActivity : ComponentActivity() {
             val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
             filePathCallback?.onReceiveValue(uris)
             filePathCallback = null
+            pendingFileParams = null
+        }
+
+    private val filePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val params = pendingFileParams
+            val cb = filePathCallback
+            pendingFileParams = null
+            if (cb == null || params == null) return@registerForActivityResult
+            launchFileChooserIntent(params, cb)
         }
 
     private val webPermissionLauncher =
@@ -74,7 +85,7 @@ class MainActivity : ComponentActivity() {
         }
 
     fun withAudioPermission(cb: (Boolean) -> Unit) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+        if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
             cb(true)
         } else {
             audioCallback = cb
@@ -82,13 +93,81 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun hasPermission(perm: String): Boolean =
+        ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
+
+    private fun requiredFilePermissions(params: WebChromeClient.FileChooserParams): List<String> {
+        val out = ArrayList<String>()
+        val acceptTypes = params.acceptTypes.map { it.lowercase() }
+        val wantsImages = acceptTypes.any { it.startsWith("image/") || it in listOf(".png", ".jpg", ".jpeg", ".webp", ".gif") }
+        val wantsVideo = acceptTypes.any { it.startsWith("video/") || it in listOf(".mp4", ".mov", ".mkv", ".webm") }
+
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
+                if (wantsImages && isDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES)) {
+                    out.add(Manifest.permission.READ_MEDIA_IMAGES)
+                }
+                if (wantsVideo && isDeclaredInManifest(Manifest.permission.READ_MEDIA_VIDEO)) {
+                    out.add(Manifest.permission.READ_MEDIA_VIDEO)
+                }
+            }
+            Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU -> {
+                if (wantsImages && isDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES)) {
+                    out.add(Manifest.permission.READ_MEDIA_IMAGES)
+                }
+                if (wantsVideo && isDeclaredInManifest(Manifest.permission.READ_MEDIA_VIDEO)) {
+                    out.add(Manifest.permission.READ_MEDIA_VIDEO)
+                }
+                if (!wantsImages && !wantsVideo && isDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES)) {
+                    out.add(Manifest.permission.READ_MEDIA_IMAGES)
+                }
+            }
+            else -> {
+                if (isDeclaredInManifest(Manifest.permission.READ_EXTERNAL_STORAGE)) {
+                    out.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+                }
+            }
+        }
+        return out.distinct()
+    }
+
+    private fun isDeclaredInManifest(perm: String): Boolean {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(
+                    packageName,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            }
+            info.requestedPermissions?.contains(perm) == true
+        } catch (ignored: Exception) {
+            false
+        }
+    }
+
+    private fun launchFileChooserIntent(params: WebChromeClient.FileChooserParams, callback: ValueCallback<Array<Uri>>) {
+        try {
+            fileChooserLauncher.launch(params.createIntent())
+        } catch (e: Exception) {
+            filePathCallback = null
+            callback.onReceiveValue(null)
+        }
+    }
+
     private fun androidPermsFor(req: PermissionRequest): List<String> {
         val list = ArrayList<String>()
         for (r in req.resources) {
-            if (r == PermissionRequest.RESOURCE_VIDEO_CAPTURE) list.add(Manifest.permission.CAMERA)
-            if (r == PermissionRequest.RESOURCE_AUDIO_CAPTURE) list.add(Manifest.permission.RECORD_AUDIO)
+            if (r == PermissionRequest.RESOURCE_VIDEO_CAPTURE && isDeclaredInManifest(Manifest.permission.CAMERA)) {
+                list.add(Manifest.permission.CAMERA)
+            }
+            if (r == PermissionRequest.RESOURCE_AUDIO_CAPTURE && isDeclaredInManifest(Manifest.permission.RECORD_AUDIO)) {
+                list.add(Manifest.permission.RECORD_AUDIO)
+            }
         }
-        return list
+        return list.distinct()
     }
 
     private fun grantAllowed(req: PermissionRequest) {
@@ -99,7 +178,7 @@ class MainActivity : ComponentActivity() {
                 PermissionRequest.RESOURCE_AUDIO_CAPTURE -> Manifest.permission.RECORD_AUDIO
                 else -> null
             }
-            if (need != null && ContextCompat.checkSelfPermission(this, need) == PackageManager.PERMISSION_GRANTED) {
+            if (need != null && hasPermission(need)) {
                 allowed.add(r)
             }
         }
@@ -125,13 +204,15 @@ class MainActivity : ComponentActivity() {
         val router = ChatRouter(store, settingsStore, llm)
 
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        if (debuggable) WebView.setWebContentsDebuggingEnabled(true) // chrome://inspect
+        if (debuggable) WebView.setWebContentsDebuggingEnabled(true)
 
-        // Safe area + клавиатура: отступы считаем нативно, WebView всегда внутри «безопасной» области
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        window.statusBarColor = Color.parseColor(BG)
-        window.navigationBarColor = Color.parseColor(BG)
+        @Suppress("DEPRECATION")
+        if (android.os.Build.VERSION.SDK_INT < 35) {
+            window.statusBarColor = Color.parseColor(BG)
+            window.navigationBarColor = Color.parseColor(BG)
+        }
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -155,6 +236,7 @@ class MainActivity : ComponentActivity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            @Suppress("DEPRECATION")
             databaseEnabled = true
             allowFileAccess = false
             allowContentAccess = true
@@ -188,7 +270,6 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                // процесс рендера убит системой (память): пересоздаём экран вместо падения приложения
                 if (!isFinishing) runOnUiThread { recreate() }
                 return true
             }
@@ -204,9 +285,7 @@ class MainActivity : ComponentActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
-                    val need = androidPermsFor(request).filter {
-                        ContextCompat.checkSelfPermission(this@MainActivity, it) != PackageManager.PERMISSION_GRANTED
-                    }
+                    val need = androidPermsFor(request).filter { !hasPermission(it) }
                     if (need.isEmpty()) {
                         grantAllowed(request)
                     } else {
@@ -224,13 +303,16 @@ class MainActivity : ComponentActivity() {
             ): Boolean {
                 filePathCallback?.onReceiveValue(null)
                 filePathCallback = callback
-                return try {
-                    fileChooserLauncher.launch(params.createIntent())
+                pendingFileParams = params
+
+                val missing = requiredFilePermissions(params).filter { !hasPermission(it) }
+                return if (missing.isEmpty()) {
+                    pendingFileParams = null
+                    launchFileChooserIntent(params, callback)
                     true
-                } catch (e: Exception) {
-                    filePathCallback = null
-                    callback.onReceiveValue(null)
-                    false
+                } else {
+                    filePermissionLauncher.launch(missing.toTypedArray())
+                    true
                 }
             }
         }
@@ -266,6 +348,9 @@ class MainActivity : ComponentActivity() {
         bridge.destroy()
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
+        pendingFileParams = null
+        pendingPermission?.deny()
+        pendingPermission = null
         webView.stopLoading()
         root.removeView(webView)
         webView.destroy()
