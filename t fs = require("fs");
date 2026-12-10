@@ -1,0 +1,2787 @@
+     1	<!doctype html>
+     2	<html lang="ru">
+     3	<head>
+     4	  <meta charset="UTF-8" />
+     5	  <meta name="viewport" content="width=device-width, 
+initial-scale=1.0, viewport-fit=cover" />
+     6	  <meta name="theme-color" content="#0f0e0d" />
+     7	  <title>Cortex</title>
+     8	  <link rel="preconnect" href="https://fonts.googleapis.com" />
+     9	  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin 
+/>
+    10	  <link rel="stylesheet" 
+href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,
+500;0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500
+;600;700&display=swap" />
+    11	  <style>
+    12	    :root {
+    13	      --bg: #0f0e0d;
+    14	      --bg-elev: #171513;
+    15	      --bg-hover: #1e1b18;
+    16	      --bg-active: #27221e;
+    17	      --bg-input: #161412;
+    18	      --bg-user: #201b17;
+    19	      --line: rgba(240, 235, 225, 0.08);
+    20	      --line-strong: rgba(240, 235, 225, 0.14);
+    21	      --text: #f0ebe1;
+    22	      --text-2: #bdb4a7;
+    23	      --text-3: #7d756a;
+    24	      --text-4: #524c44;
+    25	      --accent: #cf6143;
+    26	      --accent-warm: #e07658;
+    27	      --accent-soft: rgba(207, 97, 67, 0.14);
+    28	      --danger: #e05e5e;
+    29	      --ok: #5eb383;
+    30	      --warn: #d6a24a;
+    31	      --r-sm: 8px;
+    32	      --r-md: 12px;
+    33	      --r-lg: 16px;
+    34	      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    35	      --ease-spring: cubic-bezier(0.32, 1.18, 0.56, 1);
+    36	      --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    37	      --font-serif: "Cormorant Garamond", Georgia, serif;
+    38	      --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, 
+"Segoe UI", sans-serif;
+    39	      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, 
+Menlo, Consolas, monospace;
+    40	      color-scheme: dark;
+    41	    }
+    42	
+    43	    *, *::before, *::after {
+    44	      box-sizing: border-box;
+    45	      -webkit-tap-highlight-color: transparent;
+    46	    }
+    47	
+    48	    html, body {
+    49	      margin: 0;
+    50	      padding: 0;
+    51	      height: 100%;
+    52	      width: 100%;
+    53	      background: var(--bg);
+    54	      color: var(--text);
+    55	      font-family: var(--font-sans);
+    56	      font-size: 15px;
+    57	      line-height: 1.62;
+    58	      letter-spacing: -0.009em;
+    59	      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    60	      -webkit-font-smoothing: antialiased;
+    61	      -moz-osx-font-smoothing: grayscale;
+    62	      overflow: hidden;
+    63	    }
+    64	
+    65	    body.voice-selecting-lock {
+    66	      user-select: none;
+    67	      -webkit-user-select: none;
+    68	    }
+    69	
+    70	    button, input, textarea {
+    71	      font-family: inherit;
+    72	    }
+    73	
+    74	    :focus-visible {
+    75	      outline: 2px solid rgba(207, 97, 67, 0.65);
+    76	      outline-offset: 2px;
+    77	    }
+    78	
+    79	    ::selection {
+    80	      background: rgba(207, 97, 67, 0.24);
+    81	      color: var(--text);
+    82	    }
+    83	
+    84	    .app {
+    85	      display: flex;
+    86	      height: var(--app-height, 100dvh);
+    87	      width: 100%;
+    88	      position: relative;
+    89	      overflow: hidden;
+    90	      background:
+    91	        radial-gradient(900px 520px at 78% -8%, rgba(207, 97, 67, 
+0.055), transparent 65%),
+    92	        radial-gradient(640px 420px at 14% 105%, rgba(214, 162, 74, 
+0.03), transparent 70%),
+    93	        var(--bg);
+    94	    }
+    95	
+    96	    /* ─── SIDEBAR 
+──────────────────────────
+─────────────────── */
+    97	    .sidebar {
+    98	      width: 274px;
+    99	      background: rgba(15, 14, 13, 0.94);
+   100	      backdrop-filter: blur(14px);
+   101	      -webkit-backdrop-filter: blur(14px);
+   102	      border-right: 1px solid var(--line);
+   103	      display: flex;
+   104	      flex-direction: column;
+   105	      padding: calc(16px + env(safe-area-inset-top)) 12px calc(12px + 
+env(safe-area-inset-bottom));
+   106	      z-index: 40;
+   107	      transition: transform 0.34s var(--ease-out), opacity 0.24s 
+var(--ease-smooth);
+   108	      flex-shrink: 0;
+   109	    }
+   110	
+   111	    .sidebar-head {
+   112	      display: flex;
+   113	      align-items: center;
+   114	      justify-content: space-between;
+   115	      padding: 0 6px 14px;
+   116	    }
+   117	
+   118	    .brand {
+   119	      display: flex;
+   120	      align-items: center;
+   121	      gap: 9px;
+   122	      font-family: var(--font-serif);
+   123	      font-size: 22px;
+   124	      font-weight: 600;
+   125	      letter-spacing: 0.015em;
+   126	      color: var(--text);
+   127	    }
+   128	
+   129	    .brand-dot {
+   130	      width: 7px;
+   131	      height: 7px;
+   132	      border-radius: 50%;
+   133	      background: var(--accent);
+   134	      box-shadow: 0 0 12px rgba(207, 97, 67, 0.65);
+   135	      animation: brandBreath 4.2s var(--ease-smooth) infinite;
+   136	    }
+   137	
+   138	    @keyframes brandBreath {
+   139	      0%, 100% { transform: scale(1); opacity: 0.9; }
+   140	      50% { transform: scale(1.22); opacity: 1; }
+   141	    }
+   142	
+   143	    .new-chat {
+   144	      display: flex;
+   145	      align-items: center;
+   146	      gap: 10px;
+   147	      width: 100%;
+   148	      padding: 8.5px 11px;
+   149	      border-radius: var(--r-sm);
+   150	      border: 1px solid transparent;
+   151	      background: transparent;
+   152	      color: var(--text-2);
+   153	      font-size: 13.5px;
+   154	      font-weight: 500;
+   155	      letter-spacing: -0.005em;
+   156	      cursor: pointer;
+   157	      text-align: left;
+   158	      transition: background 0.18s var(--ease-out), color 0.18s 
+var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s 
+var(--ease-out);
+   159	      margin-bottom: 8px;
+   160	    }
+   161	
+   162	    .new-chat:hover {
+   163	      background: var(--bg-hover);
+   164	      border-color: var(--line);
+   165	      color: var(--text);
+   166	    }
+   167	    .new-chat:active { transform: scale(0.985); }
+   168	    .new-chat .plus {
+   169	      font-size: 15px;
+   170	      color: var(--text-3);
+   171	      transition: transform 0.24s var(--ease-spring), color 0.18s 
+var(--ease-out);
+   172	    }
+   173	    .new-chat:hover .plus { color: var(--accent); transform: 
+rotate(90deg); }
+   174	
+   175	    .chat-search-wrap {
+   176	      position: relative;
+   177	      margin-bottom: 4px;
+   178	    }
+   179	
+   180	    .chat-search {
+   181	      width: 100%;
+   182	      padding: 7.5px 11px;
+   183	      border-radius: var(--r-sm);
+   184	      border: 1px solid var(--line);
+   185	      background: var(--bg-elev);
+   186	      color: var(--text);
+   187	      font-size: 12.5px;
+   188	      letter-spacing: -0.005em;
+   189	      outline: none;
+   190	      transition: border-color 0.2s var(--ease-out), background 0.2s 
+var(--ease-out), box-shadow 0.2s var(--ease-out);
+   191	    }
+   192	
+   193	    .chat-search:focus {
+   194	      border-color: rgba(207, 97, 67, 0.42);
+   195	      background: var(--bg-hover);
+   196	      box-shadow: 0 0 0 3px rgba(207, 97, 67, 0.08);
+   197	    }
+   198	    .chat-search::placeholder { color: var(--text-4); }
+   199	
+   200	    .sidebar-label {
+   201	      padding: 12px 10px 6px;
+   202	      font-size: 10.5px;
+   203	      font-weight: 600;
+   204	      color: var(--text-4);
+   205	      letter-spacing: 0.08em;
+   206	      text-transform: uppercase;
+   207	    }
+   208	
+   209	    .chat-list {
+   210	      flex: 1;
+   211	      overflow-y: auto;
+   212	      display: flex;
+   213	      flex-direction: column;
+   214	      gap: 2px;
+   215	      scrollbar-width: thin;
+   216	      scrollbar-color: var(--line) transparent;
+   217	    }
+   218	
+   219	    .chat-list::-webkit-scrollbar { width: 5px; }
+   220	    .chat-list::-webkit-scrollbar-thumb { background: 
+var(--line-strong); border-radius: 3px; }
+   221	
+   222	    .chat-row {
+   223	      display: flex;
+   224	      align-items: center;
+   225	      gap: 2px;
+   226	      border-radius: var(--r-sm);
+   227	      transition: background 0.16s var(--ease-out), transform 0.16s 
+var(--ease-out);
+   228	    }
+   229	
+   230	    .chat-row:hover { background: var(--bg-hover); }
+   231	    .chat-row.active {
+   232	      background: var(--bg-active);
+   233	      box-shadow: inset 2px 0 0 var(--accent);
+   234	    }
+   235	
+   236	    .chat-item {
+   237	      flex: 1;
+   238	      min-width: 0;
+   239	      border: 0;
+   240	      background: transparent;
+   241	      color: var(--text-2);
+   242	      padding: 7.5px 10px;
+   243	      text-align: left;
+   244	      font-size: 13px;
+   245	      font-weight: 450;
+   246	      line-height: 1.42;
+   247	      letter-spacing: -0.005em;
+   248	      cursor: pointer;
+   249	      white-space: nowrap;
+   250	      overflow: hidden;
+   251	      text-overflow: ellipsis;
+   252	      border-radius: var(--r-sm);
+   253	      transition: color 0.16s var(--ease-out);
+   254	    }
+   255	
+   256	    .chat-row.active .chat-item { color: var(--text); font-weight: 
+500; }
+   257	
+   258	    .chat-act {
+   259	      opacity: 0;
+   260	      width: 24px;
+   261	      height: 24px;
+   262	      border: 0;
+   263	      background: transparent;
+   264	      color: var(--text-3);
+   265	      cursor: pointer;
+   266	      display: grid;
+   267	      place-items: center;
+   268	      font-size: 11px;
+   269	      border-radius: var(--r-sm);
+   270	      flex-shrink: 0;
+   271	      transition: opacity 0.16s var(--ease-out), color 0.16s 
+var(--ease-out), background 0.16s var(--ease-out), transform 0.14s 
+var(--ease-out);
+   272	    }
+   273	
+   274	    .chat-row:hover .chat-act,
+   275	    .chat-row.active .chat-act { opacity: 0.72; }
+   276	    .chat-act:hover { opacity: 1 !important; color: var(--text); 
+background: var(--bg-elev); }
+   277	    .chat-act:active { transform: scale(0.9); }
+   278	    .chat-del { margin-right: 4px; }
+   279	    .chat-del:hover { color: var(--danger); background: rgba(224, 94, 
+94, 0.1); }
+   280	
+   281	    .sidebar-foot {
+   282	      padding: 10px 10px 4px;
+   283	      border-top: 1px solid var(--line);
+   284	      margin-top: 8px;
+   285	      font-size: 11.5px;
+   286	      font-weight: 500;
+   287	      color: var(--text-4);
+   288	      display: flex;
+   289	      align-items: center;
+   290	      gap: 7px;
+   291	    }
+   292	
+   293	    .sidebar-foot .dot {
+   294	      width: 6px;
+   295	      height: 6px;
+   296	      border-radius: 50%;
+   297	      background: var(--ok);
+   298	      box-shadow: 0 0 8px rgba(94, 179, 131, 0.35);
+   299	      transition: background 0.25s var(--ease-smooth);
+   300	    }
+   301	    .sidebar-foot .dot.busy { background: var(--warn); animation: 
+blink 1.4s var(--ease-smooth) infinite; }
+   302	    .sidebar-foot .dot.err { background: var(--danger); }
+   303	
+   304	    @keyframes blink {
+   305	      0%, 100% { opacity: 0.35; transform: scale(0.92); }
+   306	      50% { opacity: 1; transform: scale(1.08); }
+   307	    }
+   308	
+   309	    /* ─── MAIN & TOPBAR 
+──────────────────────────
+───────────── */
+   310	    .main {
+   311	      flex: 1;
+   312	      display: flex;
+   313	      flex-direction: column;
+   314	      min-width: 0;
+   315	      height: 100%;
+   316	      position: relative;
+   317	    }
+   318	
+   319	    .topbar {
+   320	      display: flex;
+   321	      align-items: center;
+   322	      justify-content: space-between;
+   323	      gap: 10px;
+   324	      padding: calc(10px + env(safe-area-inset-top)) 20px 10px;
+   325	      border-bottom: 1px solid var(--line);
+   326	      flex-shrink: 0;
+   327	      background: rgba(15, 14, 13, 0.82);
+   328	      backdrop-filter: blur(12px);
+   329	      -webkit-backdrop-filter: blur(12px);
+   330	      z-index: 5;
+   331	    }
+   332	
+   333	    .topbar-left {
+   334	      display: flex;
+   335	      align-items: center;
+   336	      gap: 10px;
+   337	      min-width: 0;
+   338	      flex: 1;
+   339	    }
+   340	
+   341	    .topbar-right {
+   342	      display: flex;
+   343	      align-items: center;
+   344	      gap: 8px;
+   345	      flex-shrink: 0;
+   346	    }
+   347	
+   348	    .top-action-btn {
+   349	      display: inline-flex;
+   350	      align-items: center;
+   351	      gap: 6px;
+   352	      padding: 5.5px 10.5px;
+   353	      border-radius: var(--r-sm);
+   354	      border: 1px solid var(--line);
+   355	      background: var(--bg-elev);
+   356	      color: var(--text-3);
+   357	      font-size: 11.5px;
+   358	      font-weight: 500;
+   359	      cursor: pointer;
+   360	      transition: border-color 0.2s var(--ease-out), color 0.2s 
+var(--ease-out), background 0.2s var(--ease-out), transform 0.16s 
+var(--ease-spring);
+   361	      white-space: nowrap;
+   362	    }
+   363	
+   364	    .top-action-btn svg {
+   365	      width: 13.5px;
+   366	      height: 13.5px;
+   367	      flex-shrink: 0;
+   368	      transition: transform 0.34s var(--ease-spring), color 0.2s 
+var(--ease-out);
+   369	    }
+   370	
+   371	    .top-action-btn:hover {
+   372	      border-color: var(--line-strong);
+   373	      color: var(--text);
+   374	      background: var(--bg-hover);
+   375	      transform: translateY(-0.5px);
+   376	    }
+   377	
+   378	    #sysPromptBtn:hover svg {
+   379	      transform: rotate(45deg);
+   380	      color: var(--accent);
+   381	    }
+   382	
+   383	    #exportMdBtn:hover svg {
+   384	      transform: translateY(1.5px);
+   385	      color: var(--text);
+   386	    }
+   387	
+   388	    .top-action-btn:active {
+   389	      transform: scale(0.95);
+   390	    }
+   391	
+   392	    .top-action-btn.has-sys {
+   393	      color: var(--accent-warm);
+   394	      border-color: rgba(207, 97, 67, 0.36);
+   395	      background: var(--accent-soft);
+   396	    }
+   397	
+   398	    .icon-btn {
+   399	      width: 30px;
+   400	      height: 30px;
+   401	      border: 0;
+   402	      background: transparent;
+   403	      color: var(--text-3);
+   404	      font-size: 15px;
+   405	      display: grid;
+   406	      place-items: center;
+   407	      cursor: pointer;
+   408	      border-radius: var(--r-sm);
+   409	      flex-shrink: 0;
+   410	      transition: background 0.16s var(--ease-out), color 0.16s 
+var(--ease-out), transform 0.14s var(--ease-out);
+   411	    }
+   412	
+   413	    .icon-btn:hover { background: var(--bg-hover); color: 
+var(--text); }
+   414	    .icon-btn:active { transform: scale(0.92); }
+   415	
+   416	    .chat-title {
+   417	      font-size: 13.5px;
+   418	      font-weight: 600;
+   419	      color: var(--text);
+   420	      white-space: nowrap;
+   421	      overflow: hidden;
+   422	      text-overflow: ellipsis;
+   423	      letter-spacing: -0.012em;
+   424	    }
+   425	
+   426	    .status {
+   427	      display: inline-flex;
+   428	      align-items: center;
+   429	      gap: 6px;
+   430	      padding: 4px 8.5px;
+   431	      border-radius: 999px;
+   432	      background: rgba(255, 255, 255, 0.02);
+   433	      border: 1px solid var(--line);
+   434	      font-size: 11px;
+   435	      font-weight: 500;
+   436	      color: var(--text-3);
+   437	      flex-shrink: 0;
+   438	      font-variant-numeric: tabular-nums;
+   439	      transition: border-color 0.22s var(--ease-out), color 0.22s 
+var(--ease-out), background 0.22s var(--ease-out);
+   440	    }
+   441	
+   442	    .status-dot {
+   443	      width: 5.5px;
+   444	      height: 5.5px;
+   445	      border-radius: 50%;
+   446	      background: var(--ok);
+   447	      transition: background 0.25s var(--ease-smooth), transform 
+0.25s var(--ease-spring);
+   448	    }
+   449	
+   450	    .status.busy {
+   451	      border-color: rgba(214, 162, 74, 0.28);
+   452	      color: var(--text-2);
+   453	    }
+   454	    .status.busy .status-dot { background: var(--warn); animation: 
+blink 1.4s var(--ease-smooth) infinite; }
+   455	    .status.error {
+   456	      border-color: rgba(224, 94, 94, 0.3);
+   457	      color: #f09c9c;
+   458	    }
+   459	    .status.error .status-dot { background: var(--danger); }
+   460	
+   461	    /* ─── STREAM & INTRO 
+──────────────────────────
+──────────── */
+   462	    .stream {
+   463	      flex: 1;
+   464	      overflow-y: auto;
+   465	      padding: 0 20px;
+   466	      display: flex;
+   467	      flex-direction: column;
+   468	      scrollbar-width: thin;
+   469	      scrollbar-color: var(--line-strong) transparent;
+   470	      position: relative;
+   471	      scroll-behavior: smooth;
+   472	    }
+   473	
+   474	    .stream::-webkit-scrollbar { width: 6px; }
+   475	    .stream::-webkit-scrollbar-thumb { background: 
+var(--line-strong); border-radius: 4px; }
+   476	
+   477	    .flower-stage {
+   478	      margin: auto;
+   479	      width: min(280px, 68vw);
+   480	      aspect-ratio: 1 / 1;
+   481	      display: flex;
+   482	      flex-direction: column;
+   483	      align-items: center;
+   484	      justify-content: center;
+   485	      position: relative;
+   486	      opacity: 1;
+   487	      transform: translateY(0) scale(1);
+   488	      transition: transform 1.15s var(--ease-out), opacity 0.42s 
+var(--ease-smooth);
+   489	      pointer-events: none;
+   490	      user-select: none;
+   491	      will-change: transform, opacity;
+   492	      padding-bottom: 80px;
+   493	    }
+   494	
+   495	    .flower-stage.settled { transform: translateY(-22px) scale(0.94); 
+}
+   496	    .flower-stage.dismissed {
+   497	      opacity: 0;
+   498	      transform: translateY(-48px) scale(0.9);
+   499	      transition: opacity 0.42s var(--ease-smooth), transform 0.56s 
+var(--ease-out);
+   500	    }
+   501	    .flower-stage.hidden { display: none; }
+   502	    .flower-stage svg { display: block; width: 100%; height: 100%; 
+overflow: visible; flex-shrink: 0; }
+   503	
+   504	    .intro-greeting {
+   505	      position: absolute;
+   506	      top: calc(100% - 92px);
+   507	      left: 50%;
+   508	      transform: translate(-50%, 10px);
+   509	      opacity: 0;
+   510	      display: flex;
+   511	      flex-direction: column;
+   512	      align-items: center;
+   513	      width: max-content;
+   514	      max-width: 92vw;
+   515	      pointer-events: none;
+   516	      text-align: center;
+   517	      transition: opacity 0.85s var(--ease-out) 0.14s, transform 
+0.95s var(--ease-out) 0.14s;
+   518	    }
+   519	
+   520	    .flower-stage.settled .intro-greeting { opacity: 1; transform: 
+translate(-50%, 0); }
+   521	    .flower-stage.dismissed .intro-greeting {
+   522	      opacity: 0;
+   523	      transform: translate(-50%, -8px);
+   524	      transition: opacity 0.28s var(--ease-smooth), transform 0.36s 
+var(--ease-out);
+   525	    }
+   526	
+   527	    .intro-greeting .line1 {
+   528	      font-family: var(--font-serif);
+   529	      font-weight: 500;
+   530	      font-size: clamp(25px, 6.2vw, 34px);
+   531	      line-height: 1.06;
+   532	      letter-spacing: -0.01em;
+   533	      color: var(--text);
+   534	      opacity: 0;
+   535	      transform: translateY(6px);
+   536	      transition: opacity 0.7s var(--ease-out) 0.18s, transform 0.8s 
+var(--ease-out) 0.18s;
+   537	    }
+   538	
+   539	    .intro-greeting .line2 {
+   540	      font-family: var(--font-serif);
+   541	      font-style: italic;
+   542	      font-weight: 500;
+   543	      font-size: clamp(25px, 6.2vw, 34px);
+   544	      line-height: 1.06;
+   545	      letter-spacing: -0.01em;
+   546	      color: var(--accent-warm);
+   547	      opacity: 0;
+   548	      transform: translateY(6px);
+   549	      transition: opacity 0.7s var(--ease-out) 0.32s, transform 0.8s 
+var(--ease-out) 0.32s;
+   550	    }
+   551	
+   552	    .flower-stage.settled .intro-greeting .line1,
+   553	    .flower-stage.settled .intro-greeting .line2 {
+   554	      opacity: 1;
+   555	      transform: translateY(0);
+   556	    }
+   557	
+   558	    /* ─── TURNS & CONTENT 
+──────────────────────────
+─────────── */
+   559	    .turns {
+   560	      display: flex;
+   561	      flex-direction: column;
+   562	      gap: 26px;
+   563	      padding: 30px 0 28px;
+   564	      max-width: 720px;
+   565	      width: 100%;
+   566	      margin: 0 auto;
+   567	    }
+   568	
+   569	    .turn {
+   570	      display: flex;
+   571	      flex-direction: column;
+   572	      gap: 6px;
+   573	      animation: turnAppear 0.42s var(--ease-out) both;
+   574	    }
+   575	    .turn.user { align-items: flex-end; transform-origin: right 
+bottom; }
+   576	    .turn.assistant { align-items: flex-start; transform-origin: left 
+top; }
+   577	
+   578	    @keyframes turnAppear {
+   579	      0% { opacity: 0; transform: translateY(12px); }
+   580	      100% { opacity: 1; transform: translateY(0); }
+   581	    }
+   582	
+   583	    .user-box {
+   584	      max-width: 82%;
+   585	      display: flex;
+   586	      flex-direction: column;
+   587	      align-items: flex-end;
+   588	      gap: 6px;
+   589	    }
+   590	
+   591	    .user-text {
+   592	      width: 100%;
+   593	      padding: 11px 15px;
+   594	      border-radius: 16px 16px 5px 16px;
+   595	      background: linear-gradient(180deg, rgba(35, 30, 25, 0.96), 
+rgba(29, 24, 20, 0.96));
+   596	      color: var(--text);
+   597	      font-size: 14.5px;
+   598	      font-weight: 450;
+   599	      line-height: 1.58;
+   600	      letter-spacing: -0.008em;
+   601	      white-space: pre-wrap;
+   602	      word-break: break-word;
+   603	      border: 1px solid var(--line-strong);
+   604	      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.26), inset 0 1px 0 
+rgba(255, 255, 255, 0.04);
+   605	      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s 
+var(--ease-out);
+   606	    }
+   607	
+   608	    .user-text:hover {
+   609	      border-color: rgba(240, 235, 225, 0.2);
+   610	    }
+   611	
+   612	    .user-atts { display: flex; flex-wrap: wrap; justify-content: 
+flex-end; gap: 6px; }
+   613	    .user-att-img {
+   614	      width: 72px;
+   615	      height: 72px;
+   616	      object-fit: cover;
+   617	      border-radius: var(--r-sm);
+   618	      border: 1px solid var(--line-strong);
+   619	      transition: transform 0.22s var(--ease-out);
+   620	    }
+   621	    .user-att-img:hover { transform: scale(1.03); }
+   622	
+   623	    .user-att-file {
+   624	      padding: 4px 8px;
+   625	      border-radius: var(--r-sm);
+   626	      background: var(--bg-elev);
+   627	      border: 1px solid var(--line);
+   628	      font-size: 11.5px;
+   629	      color: var(--text-2);
+   630	      font-family: var(--font-mono);
+   631	    }
+   632	
+   633	    .think-box {
+   634	      width: 100%;
+   635	      margin-bottom: 12px;
+   636	      border: 1px solid var(--line);
+   637	      border-radius: var(--r-md);
+   638	      background: rgba(23, 21, 19, 0.72);
+   639	      overflow: hidden;
+   640	      transition: border-color 0.2s var(--ease-out), background 0.2s 
+var(--ease-out);
+   641	    }
+   642	
+   643	    .think-box:hover {
+   644	      border-color: var(--line-strong);
+   645	      background: var(--bg-elev);
+   646	    }
+   647	
+   648	    .think-box summary {
+   649	      list-style: none;
+   650	      cursor: pointer;
+   651	      padding: 8.5px 12px;
+   652	      font-size: 12px;
+   653	      font-weight: 500;
+   654	      color: var(--text-3);
+   655	      display: flex;
+   656	      align-items: center;
+   657	      gap: 7px;
+   658	      user-select: none;
+   659	      transition: color 0.16s var(--ease-out);
+   660	    }
+   661	
+   662	    .think-box summary:hover { color: var(--text-2); }
+   663	    .think-box summary::-webkit-details-marker { display: none; }
+   664	    .think-box summary::before {
+   665	      content: "▸";
+   666	      font-size: 10px;
+   667	      color: var(--accent);
+   668	      transition: transform 0.26s var(--ease-spring);
+   669	    }
+   670	    .think-box[open] summary::before { transform: rotate(90deg); }
+   671	
+   672	    .think-body {
+   673	      padding: 10px 13px 12px;
+   674	      border-top: 1px solid var(--line);
+   675	      font-size: 12.5px;
+   676	      line-height: 1.64;
+   677	      color: var(--text-3);
+   678	      white-space: pre-wrap;
+   679	      word-break: break-word;
+   680	      animation: fadeSlideIn 0.26s var(--ease-out);
+   681	    }
+   682	
+   683	    @keyframes fadeSlideIn {
+   684	      from { opacity: 0; transform: translateY(-3px); }
+   685	      to { opacity: 1; transform: translateY(0); }
+   686	    }
+   687	
+   688	    .sources-row { display: flex; flex-wrap: wrap; gap: 6px; 
+margin-top: 12px; }
+   689	
+   690	    .source-chip {
+   691	      display: inline-flex;
+   692	      align-items: center;
+   693	      gap: 5px;
+   694	      padding: 4.5px 9.5px;
+   695	      border-radius: var(--r-sm);
+   696	      background: var(--bg-elev);
+   697	      border: 1px solid var(--line);
+   698	      color: var(--text-2);
+   699	      font-size: 11.5px;
+   700	      font-weight: 500;
+   701	      text-decoration: none;
+   702	      max-width: 240px;
+   703	      white-space: nowrap;
+   704	      overflow: hidden;
+   705	      text-overflow: ellipsis;
+   706	      transition: border-color 0.18s var(--ease-out), color 0.18s 
+var(--ease-out), transform 0.16s var(--ease-out);
+   707	    }
+   708	
+   709	    .source-chip:hover {
+   710	      border-color: rgba(207, 97, 67, 0.45);
+   711	      color: var(--text);
+   712	      transform: translateY(-1px);
+   713	    }
+   714	
+   715	    .assistant-text {
+   716	      width: 100%;
+   717	      color: var(--text);
+   718	      font-size: 15px;
+   719	      font-weight: 400;
+   720	      line-height: 1.72;
+   721	      word-break: break-word;
+   722	      letter-spacing: -0.009em;
+   723	    }
+   724	
+   725	    .assistant-text.streaming::after {
+   726	      content: "";
+   727	      display: inline-block;
+   728	      width: 2px;
+   729	      height: 16px;
+   730	      margin-left: 3px;
+   731	      vertical-align: -3px;
+   732	      border-radius: 2px;
+   733	      background: var(--accent-warm);
+   734	      box-shadow: 0 0 8px rgba(207, 97, 67, 0.45);
+   735	      animation: caretSoft 1.05s var(--ease-smooth) infinite;
+   736	    }
+   737	
+   738	    @keyframes caretSoft {
+   739	      0%, 100% { opacity: 0.92; }
+   740	      50% { opacity: 0.15; }
+   741	    }
+   742	
+   743	    .assistant-text > :first-child { margin-top: 0; }
+   744	    .assistant-text > :last-child { margin-bottom: 0; }
+   745	    .assistant-text p { margin: 0 0 12px; }
+   746	    .assistant-text strong { font-weight: 600; color: #f8f4ec; }
+   747	    .assistant-text h1, .assistant-text h2, .assistant-text h3 {
+   748	      margin: 22px 0 9px;
+   749	      font-weight: 600;
+   750	      line-height: 1.32;
+   751	      letter-spacing: -0.018em;
+   752	      color: #f8f4ec;
+   753	    }
+   754	    .assistant-text h1 { font-size: 19.5px; }
+   755	    .assistant-text h2 { font-size: 16.5px; }
+   756	    .assistant-text h3 { font-size: 15px; color: var(--text-2); }
+   757	    .assistant-text ul, .assistant-text ol { margin: 6px 0 13px; 
+padding-left: 22px; }
+   758	    .assistant-text li { margin-bottom: 6px; padding-left: 2px; }
+   759	    .assistant-text li::marker { color: var(--accent); font-weight: 
+600; }
+   760	    .assistant-text blockquote {
+   761	      margin: 14px 0;
+   762	      padding: 7px 0 7px 15px;
+   763	      border-left: 2px solid rgba(207, 97, 67, 0.72);
+   764	      color: var(--text-2);
+   765	      font-style: italic;
+   766	      background: linear-gradient(90deg, rgba(207, 97, 67, 0.05), 
+transparent);
+   767	      border-radius: 0 var(--r-sm) var(--r-sm) 0;
+   768	    }
+   769	    .assistant-text a {
+   770	      color: var(--accent-warm);
+   771	      text-decoration: underline;
+   772	      text-underline-offset: 2.5px;
+   773	      text-decoration-thickness: 1px;
+   774	      transition: color 0.15s var(--ease-out);
+   775	    }
+   776	    .assistant-text a:hover { color: #f2967c; }
+   777	    .assistant-text code.inline {
+   778	      font-family: var(--font-mono);
+   779	      font-size: 0.84em;
+   780	      background: var(--bg-elev);
+   781	      border: 1px solid var(--line);
+   782	      padding: 1.5px 6px;
+   783	      border-radius: 5px;
+   784	      color: #f2dfd4;
+   785	    }
+   786	
+   787	    .math-inline {
+   788	      font-family: var(--font-mono);
+   789	      font-size: 0.86em;
+   790	      color: #f2dfd4;
+   791	      background: rgba(207, 97, 67, 0.1);
+   792	      border: 1px solid rgba(207, 97, 67, 0.22);
+   793	      padding: 1px 6px;
+   794	      border-radius: 5px;
+   795	    }
+   796	    .math-block {
+   797	      margin: 12px 0;
+   798	      padding: 11px 14px;
+   799	      border-radius: var(--r-md);
+   800	      background: var(--bg-elev);
+   801	      border: 1px solid var(--line);
+   802	      font-family: var(--font-mono);
+   803	      font-size: 12.5px;
+   804	      color: #f2dfd4;
+   805	      overflow-x: auto;
+   806	      white-space: pre-wrap;
+   807	    }
+   808	
+   809	    .table-wrap {
+   810	      margin: 14px 0;
+   811	      border: 1px solid var(--line);
+   812	      border-radius: var(--r-md);
+   813	      overflow-x: auto;
+   814	      background: var(--bg-elev);
+   815	    }
+   816	
+   817	    .assistant-text table { width: 100%; border-collapse: collapse; 
+font-size: 13.5px; line-height: 1.5; }
+   818	    .assistant-text th, .assistant-text td {
+   819	      padding: 9px 13px;
+   820	      text-align: left;
+   821	      border-bottom: 1px solid var(--line);
+   822	    }
+   823	    .assistant-text th {
+   824	      font-weight: 600;
+   825	      color: var(--text);
+   826	      background: var(--bg-active);
+   827	      border-bottom-color: var(--line-strong);
+   828	      white-space: nowrap;
+   829	    }
+   830	    .assistant-text td { color: var(--text-2); }
+   831	    .assistant-text tbody tr:last-child td { border-bottom: 0; }
+   832	    .assistant-text tbody tr { transition: background 0.14s 
+var(--ease-out); }
+   833	    .assistant-text tbody tr:hover td { background: rgba(255, 255, 
+255, 0.02); }
+   834	
+   835	    .code-block {
+   836	      margin: 14px 0;
+   837	      border: 1px solid var(--line-strong);
+   838	      border-radius: var(--r-md);
+   839	      background: #0b0a09;
+   840	      overflow: hidden;
+   841	      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+   842	      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s 
+var(--ease-out);
+   843	    }
+   844	
+   845	    .code-block:hover {
+   846	      border-color: rgba(240, 235, 225, 0.2);
+   847	      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+   848	    }
+   849	
+   850	    .code-head {
+   851	      display: flex;
+   852	      align-items: center;
+   853	      justify-content: space-between;
+   854	      gap: 8px;
+   855	      padding: 7.5px 10px 7.5px 12px;
+   856	      background: var(--bg-elev);
+   857	      border-bottom: 1px solid var(--line);
+   858	      font-size: 11.5px;
+   859	      color: var(--text-3);
+   860	      font-family: var(--font-mono);
+   861	    }
+   862	
+   863	    .code-meta {
+   864	      display: inline-flex;
+   865	      align-items: center;
+   866	      gap: 8px;
+   867	      min-width: 0;
+   868	      overflow: hidden;
+   869	    }
+   870	
+   871	    .code-name {
+   872	      color: var(--text-2);
+   873	      white-space: nowrap;
+   874	      overflow: hidden;
+   875	      text-overflow: ellipsis;
+   876	    }
+   877	
+   878	    .code-lines {
+   879	      color: var(--text-4);
+   880	      font-size: 10.5px;
+   881	      flex-shrink: 0;
+   882	    }
+   883	
+   884	    .code-btns { display: inline-flex; align-items: center; gap: 5px; 
+flex-shrink: 0; }
+   885	    .code-head button {
+   886	      border: 1px solid var(--line);
+   887	      background: rgba(255, 255, 255, 0.02);
+   888	      color: var(--text-2);
+   889	      font-size: 11px;
+   890	      font-weight: 500;
+   891	      cursor: pointer;
+   892	      padding: 4px 8.5px;
+   893	      border-radius: 6px;
+   894	      transition: color 0.16s var(--ease-out), background 0.16s 
+var(--ease-out), border-color 0.16s var(--ease-out), transform 0.14s 
+var(--ease-spring);
+   895	      font-family: var(--font-sans);
+   896	      line-height: 1.2;
+   897	    }
+   898	    .code-head button:hover {
+   899	      color: var(--text);
+   900	      background: var(--bg-hover);
+   901	      border-color: var(--line-strong);
+   902	      transform: translateY(-0.5px);
+   903	    }
+   904	    .code-head button:active {
+   905	      transform: scale(0.94);
+   906	    }
+   907	    .code-head button.copy-btn.copied {
+   908	      color: #fff;
+   909	      background: var(--accent);
+   910	      border-color: var(--accent);
+   911	      box-shadow: 0 2px 10px rgba(207, 97, 67, 0.35);
+   912	    }
+   913	
+   914	    .code-block pre {
+   915	      margin: 0;
+   916	      padding: 12.5px 14px;
+   917	      overflow-x: auto;
+   918	      font-family: var(--font-mono);
+   919	      font-size: 12.5px;
+   920	      line-height: 1.64;
+   921	      color: var(--text);
+   922	      scrollbar-width: thin;
+   923	      scrollbar-color: var(--line-strong) transparent;
+   924	    }
+   925	
+   926	    .turn-meta {
+   927	      display: flex;
+   928	      align-items: center;
+   929	      gap: 10px;
+   930	      font-size: 11px;
+   931	      font-weight: 500;
+   932	      color: var(--text-4);
+   933	      padding: 2px 2px 0;
+   934	      min-height: 24px;
+   935	    }
+   936	
+   937	    .turn-meta .acts {
+   938	      display: inline-flex;
+   939	      align-items: center;
+   940	      gap: 2px;
+   941	      opacity: 0.68;
+   942	      transition: opacity 0.2s var(--ease-out);
+   943	    }
+   944	
+   945	    .turn:hover .turn-meta .acts,
+   946	    .turn:focus-within .turn-meta .acts,
+   947	    .turn.has-feedback .turn-meta .acts { opacity: 1; }
+   948	    @media (hover: none) { .turn-meta .acts { opacity: 1; } }
+   949	
+   950	    .turn-meta button {
+   951	      border: 0;
+   952	      background: transparent;
+   953	      color: var(--text-4);
+   954	      font-size: 11px;
+   955	      font-weight: 500;
+   956	      padding: 2.5px 6px;
+   957	      cursor: pointer;
+   958	      border-radius: var(--r-sm);
+   959	      transition: color 0.16s var(--ease-out), background 0.16s 
+var(--ease-out), transform 0.14s var(--ease-spring);
+   960	    }
+   961	    .turn-meta button:hover { color: var(--text-2); background: 
+var(--bg-hover); }
+   962	    .turn-meta button:active { transform: scale(0.94); }
+   963	
+   964	    .turn-meta button.icon-act {
+   965	      width: 24px;
+   966	      height: 24px;
+   967	      padding: 0;
+   968	      display: inline-grid;
+   969	      place-items: center;
+   970	      color: var(--text-3);
+   971	    }
+   972	
+   973	    .turn-meta button.icon-act svg {
+   974	      width: 13.5px;
+   975	      height: 13.5px;
+   976	      flex-shrink: 0;
+   977	      transition: transform 0.22s var(--ease-spring);
+   978	    }
+   979	
+   980	    .turn-meta button.icon-act:hover {
+   981	      color: var(--text);
+   982	      background: var(--bg-hover);
+   983	    }
+   984	
+   985	    .turn-meta button.icon-act:hover svg {
+   986	      transform: scale(1.1);
+   987	    }
+   988	
+   989	    .turn-meta button.icon-act:active svg {
+   990	      transform: scale(0.88);
+   991	    }
+   992	
+   993	    .turn-meta button.icon-act.active-like {
+   994	      color: var(--accent-warm);
+   995	      background: var(--accent-soft);
+   996	    }
+   997	
+   998	    .turn-meta button.icon-act.active-dislike {
+   999	      color: var(--danger);
+  1000	      background: rgba(224, 94, 94, 0.12);
+  1001	    }
+  1002	
+  1003	    /* ─── CORTEX THINKING BLOSSOM ANIMATION 
+───────────────────── */
+  1004	    .thinking {
+  1005	      display: inline-flex;
+  1006	      align-items: center;
+  1007	      gap: 11px;
+  1008	      padding: 6.5px 13px 6.5px 7px;
+  1009	      border-radius: 999px;
+  1010	      background: linear-gradient(135deg, rgba(207, 97, 67, 0.1), 
+rgba(23, 21, 19, 0.82));
+  1011	      border: 1px solid rgba(207, 97, 67, 0.24);
+  1012	      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26), inset 0 1px 0 
+rgba(255, 255, 255, 0.04);
+  1013	      color: var(--text-2);
+  1014	      font-size: 13px;
+  1015	      font-weight: 500;
+  1016	      letter-spacing: -0.006em;
+  1017	      animation: thinkPillIn 0.34s var(--ease-out) both;
+  1018	    }
+  1019	
+  1020	    @keyframes thinkPillIn {
+  1021	      from { opacity: 0; transform: translateY(5px); }
+  1022	      to { opacity: 1; transform: translateY(0); }
+  1023	    }
+  1024	
+  1025	    .think-blossom {
+  1026	      position: relative;
+  1027	      width: 25px;
+  1028	      height: 25px;
+  1029	      display: grid;
+  1030	      place-items: center;
+  1031	      flex-shrink: 0;
+  1032	    }
+  1033	
+  1034	    .think-blossom svg {
+  1035	      width: 25px;
+  1036	      height: 25px;
+  1037	      overflow: visible;
+  1038	      filter: drop-shadow(0 0 7px rgba(207, 97, 67, 0.28));
+  1039	    }
+  1040	
+  1041	    .think-rotor {
+  1042	      transform-origin: 50px 50px;
+  1043	      animation: blossomSpin 7.2s linear infinite;
+  1044	    }
+  1045	
+  1046	    .think-petal {
+  1047	      transform-box: fill-box;
+  1048	      transform-origin: 50% 100%;
+  1049	      animation: petalBreathe 2.2s var(--ease-smooth) infinite;
+  1050	    }
+  1051	
+  1052	    .think-petal:nth-child(2) { animation-delay: -0.27s; }
+  1053	    .think-petal:nth-child(3) { animation-delay: -0.55s; }
+  1054	    .think-petal:nth-child(4) { animation-delay: -0.82s; }
+  1055	    .think-petal:nth-child(5) { animation-delay: -1.1s; }
+  1056	    .think-petal:nth-child(6) { animation-delay: -1.37s; }
+  1057	    .think-petal:nth-child(7) { animation-delay: -1.65s; }
+  1058	    .think-petal:nth-child(8) { animation-delay: -1.92s; }
+  1059	
+  1060	    .think-core {
+  1061	      transform-origin: 50px 50px;
+  1062	      animation: coreHeartbeat 2.2s var(--ease-smooth) infinite;
+  1063	    }
+  1064	
+  1065	    .think-wave {
+  1066	      transform-origin: 50px 50px;
+  1067	      animation: waveRipple 2.4s var(--ease-out) infinite;
+  1068	    }
+  1069	
+  1070	    @keyframes blossomSpin {
+  1071	      to { transform: rotate(360deg); }
+  1072	    }
+  1073	
+  1074	    @keyframes petalBreathe {
+  1075	      0%, 100% { transform: scale(0.88); opacity: 0.76; }
+  1076	      50% { transform: scale(1.04); opacity: 1; }
+  1077	    }
+  1078	
+  1079	    @keyframes coreHeartbeat {
+  1080	      0%, 100% { transform: scale(0.92); }
+  1081	      50% { transform: scale(1.1); }
+  1082	    }
+  1083	
+  1084	    @keyframes waveRipple {
+  1085	      0% { transform: scale(0.65); opacity: 0.55; }
+  1086	      100% { transform: scale(1.4); opacity: 0; }
+  1087	    }
+  1088	
+  1089	    .think-label-wrap {
+  1090	      display: inline-flex;
+  1091	      align-items: center;
+  1092	      gap: 2px;
+  1093	      color: var(--text-2);
+  1094	    }
+  1095	
+  1096	    .think-phase {
+  1097	      color: var(--text-2);
+  1098	      transition: opacity 0.25s var(--ease-smooth);
+  1099	    }
+  1100	
+  1101	    .think-ellipsis span {
+  1102	      opacity: 0.25;
+  1103	      color: var(--accent-warm);
+  1104	      animation: thinkDot 1.5s var(--ease-smooth) infinite;
+  1105	    }
+  1106	    .think-ellipsis span:nth-child(2) { animation-delay: 0.25s; }
+  1107	    .think-ellipsis span:nth-child(3) { animation-delay: 0.5s; }
+  1108	
+  1109	    @keyframes thinkDot {
+  1110	      0%, 80%, 100% { opacity: 0.22; transform: translateY(0); }
+  1111	      40% { opacity: 1; transform: translateY(-1.2px); }
+  1112	    }
+  1113	
+  1114	    .err { color: var(--danger); font-weight: 500; }
+  1115	
+  1116	    .scroll-btn {
+  1117	      position: fixed;
+  1118	      right: 20px;
+  1119	      bottom: 136px;
+  1120	      width: 34px;
+  1121	      height: 34px;
+  1122	      border-radius: 50%;
+  1123	      border: 1px solid var(--line-strong);
+  1124	      background: rgba(23, 21, 19, 0.92);
+  1125	      backdrop-filter: blur(10px);
+  1126	      -webkit-backdrop-filter: blur(10px);
+  1127	      color: var(--text-2);
+  1128	      display: none;
+  1129	      place-items: center;
+  1130	      cursor: pointer;
+  1131	      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
+  1132	      z-index: 15;
+  1133	      transition: background 0.18s var(--ease-out), color 0.18s 
+var(--ease-out), border-color 0.18s var(--ease-out), transform 0.24s 
+var(--ease-spring), box-shadow 0.2s var(--ease-out), opacity 0.2s 
+var(--ease-out);
+  1134	    }
+  1135	
+  1136	    .scroll-btn svg {
+  1137	      width: 15px;
+  1138	      height: 15px;
+  1139	      transition: transform 0.24s var(--ease-spring), color 0.18s 
+var(--ease-out);
+  1140	    }
+  1141	
+  1142	    .scroll-btn:hover {
+  1143	      background: var(--bg-hover);
+  1144	      border-color: rgba(207, 97, 67, 0.45);
+  1145	      color: var(--text);
+  1146	      transform: translateY(-2px);
+  1147	      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  1148	    }
+  1149	
+  1150	    .scroll-btn:hover svg {
+  1151	      transform: translateY(2px);
+  1152	      color: var(--accent-warm);
+  1153	    }
+  1154	
+  1155	    .scroll-btn:active {
+  1156	      transform: translateY(0) scale(0.94);
+  1157	    }
+  1158	
+  1159	    .scroll-btn.show { display: grid; animation: fadeSlideIn 0.22s 
+var(--ease-out); }
+  1160	
+  1161	    /* ─── COMPOSER & HOLD-TO-TALK VOICE ANIMATION 
+───────────── */
+  1162	    .composer-wrap {
+  1163	      padding: 4px 20px calc(16px + env(safe-area-inset-bottom));
+  1164	      flex-shrink: 0;
+  1165	      background: linear-gradient(180deg, rgba(15, 14, 13, 0), 
+var(--bg) 28%);
+  1166	    }
+  1167	
+  1168	    .composer-inner {
+  1169	      max-width: 720px;
+  1170	      margin: 0 auto;
+  1171	      display: flex;
+  1172	      flex-direction: column;
+  1173	      gap: 8px;
+  1174	      position: relative;
+  1175	    }
+  1176	
+  1177	    .voice-hud {
+  1178	      display: none;
+  1179	      align-items: center;
+  1180	      justify-content: space-between;
+  1181	      gap: 12px;
+  1182	      padding: 8.5px 12px;
+  1183	      border-radius: var(--r-md);
+  1184	      background: rgba(207, 97, 67, 0.1);
+  1185	      border: 1px solid rgba(207, 97, 67, 0.34);
+  1186	      color: var(--text);
+  1187	      font-size: 12.5px;
+  1188	      animation: voiceHudIn 0.24s var(--ease-out) both;
+  1189	    }
+  1190	
+  1191	    .voice-hud.show { display: flex; }
+  1192	
+  1193	    @keyframes voiceHudIn {
+  1194	      from { opacity: 0; transform: translateY(6px); }
+  1195	      to { opacity: 1; transform: translateY(0); }
+  1196	    }
+  1197	
+  1198	    .voice-hud-left {
+  1199	      display: inline-flex;
+  1200	      align-items: center;
+  1201	      gap: 9px;
+  1202	      min-width: 0;
+  1203	      flex: 1;
+  1204	    }
+  1205	
+  1206	    .voice-bars {
+  1207	      display: inline-flex;
+  1208	      align-items: center;
+  1209	      gap: 2.5px;
+  1210	      height: 16px;
+  1211	      flex-shrink: 0;
+  1212	    }
+  1213	
+  1214	    .voice-bars span {
+  1215	      width: 3px;
+  1216	      height: 6px;
+  1217	      border-radius: 2px;
+  1218	      background: var(--accent-warm);
+  1219	      animation: voiceBar 0.85s var(--ease-smooth) infinite;
+  1220	    }
+  1221	
+  1222	    .voice-bars span:nth-child(2) { animation-delay: 0.14s; }
+  1223	    .voice-bars span:nth-child(3) { animation-delay: 0.28s; }
+  1224	    .voice-bars span:nth-child(4) { animation-delay: 0.42s; }
+  1225	
+  1226	    @keyframes voiceBar {
+  1227	      0%, 100% { height: 5px; opacity: 0.55; }
+  1228	      50% { height: 15px; opacity: 1; }
+  1229	    }
+  1230	
+  1231	    .voice-hud-label {
+  1232	      color: #f3b8a6;
+  1233	      font-weight: 600;
+  1234	      white-space: nowrap;
+  1235	    }
+  1236	
+  1237	    .voice-hud-preview {
+  1238	      color: var(--text-2);
+  1239	      white-space: nowrap;
+  1240	      overflow: hidden;
+  1241	      text-overflow: ellipsis;
+  1242	      font-style: italic;
+  1243	    }
+  1244	
+  1245	    .voice-hud-hint {
+  1246	      color: var(--text-3);
+  1247	      font-size: 11px;
+  1248	      font-weight: 500;
+  1249	      white-space: nowrap;
+  1250	      flex-shrink: 0;
+  1251	    }
+  1252	
+  1253	    .tools {
+  1254	      display: flex;
+  1255	      align-items: center;
+  1256	      gap: 5px;
+  1257	      flex-wrap: wrap;
+  1258	      padding: 0 2px;
+  1259	      min-height: 26px;
+  1260	    }
+  1261	
+  1262	    .tool {
+  1263	      display: inline-flex;
+  1264	      align-items: center;
+  1265	      gap: 6px;
+  1266	      padding: 5px 10.5px 5px 8.5px;
+  1267	      border: 1px solid transparent;
+  1268	      border-radius: var(--r-sm);
+  1269	      background: transparent;
+  1270	      color: var(--text-3);
+  1271	      font-size: 12px;
+  1272	      font-weight: 500;
+  1273	      cursor: pointer;
+  1274	      transition: background 0.18s var(--ease-out), color 0.18s 
+var(--ease-out), border-color 0.18s var(--ease-out), transform 0.16s 
+var(--ease-spring);
+  1275	      user-select: none;
+  1276	      white-space: nowrap;
+  1277	    }
+  1278	
+  1279	    .tool svg { width: 14px; height: 14px; flex-shrink: 0; 
+transition: transform 0.24s var(--ease-spring); }
+  1280	    .tool:hover { color: var(--text-2); background: var(--bg-hover); }
+  1281	    .tool:active { transform: scale(0.96); }
+  1282	    .tool.on {
+  1283	      color: var(--accent-warm);
+  1284	      background: var(--accent-soft);
+  1285	      border-color: rgba(207, 97, 67, 0.28);
+  1286	    }
+  1287	    .tool.on svg { transform: scale(1.06); }
+  1288	    .tool.on .label { font-weight: 600; }
+  1289	    .tool.on:hover { background: rgba(207, 97, 67, 0.18); color: 
+#f0896b; }
+  1290	
+  1291	    .att-strip {
+  1292	      display: none;
+  1293	      flex-wrap: wrap;
+  1294	      gap: 8px;
+  1295	      padding: 8px 10px;
+  1296	      border-radius: var(--r-md);
+  1297	      background: var(--bg-elev);
+  1298	      border: 1px solid var(--line);
+  1299	      animation: fadeSlideIn 0.2s var(--ease-out);
+  1300	    }
+  1301	
+  1302	    .att-strip.show { display: flex; }
+  1303	
+  1304	    .att-pill {
+  1305	      position: relative;
+  1306	      display: inline-flex;
+  1307	      align-items: center;
+  1308	      gap: 6px;
+  1309	      padding: 4px 8px;
+  1310	      border-radius: var(--r-sm);
+  1311	      background: var(--bg-active);
+  1312	      border: 1px solid var(--line-strong);
+  1313	      font-size: 12px;
+  1314	      color: var(--text-2);
+  1315	      max-width: 240px;
+  1316	      transition: border-color 0.16s var(--ease-out), transform 0.16s 
+var(--ease-out);
+  1317	    }
+  1318	
+  1319	    .att-pill:hover { border-color: rgba(240, 235, 225, 0.22); }
+  1320	    .att-pill img { width: 28px; height: 28px; object-fit: cover; 
+border-radius: 4px; }
+  1321	    .att-pill span { white-space: nowrap; overflow: hidden; 
+text-overflow: ellipsis; }
+  1322	    .att-meta { color: var(--text-4); font-size: 10.5px; font-family: 
+var(--font-mono); flex-shrink: 0; }
+  1323	
+  1324	    .att-rm {
+  1325	      border: 0;
+  1326	      background: transparent;
+  1327	      color: var(--text-3);
+  1328	      cursor: pointer;
+  1329	      font-size: 12px;
+  1330	      line-height: 1;
+  1331	      padding: 0 2px;
+  1332	      transition: color 0.14s var(--ease-out), transform 0.14s 
+var(--ease-out);
+  1333	    }
+  1334	    .att-rm:hover { color: var(--danger); transform: scale(1.12); }
+  1335	
+  1336	    .add-menu {
+  1337	      display: none;
+  1338	      position: absolute;
+  1339	      left: 0;
+  1340	      bottom: 56px;
+  1341	      min-width: 208px;
+  1342	      padding: 6px;
+  1343	      border-radius: var(--r-md);
+  1344	      background: var(--bg-elev);
+  1345	      border: 1px solid var(--line-strong);
+  1346	      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
+  1347	      z-index: 25;
+  1348	      flex-direction: column;
+  1349	      gap: 2px;
+  1350	      transform-origin: bottom left;
+  1351	      animation: menuPop 0.22s var(--ease-spring) both;
+  1352	    }
+  1353	
+  1354	    @keyframes menuPop {
+  1355	      from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  1356	      to { opacity: 1; transform: translateY(0) scale(1); }
+  1357	    }
+  1358	
+  1359	    .add-menu.open { display: flex; }
+  1360	
+  1361	    .add-opt {
+  1362	      display: flex;
+  1363	      align-items: center;
+  1364	      gap: 10px;
+  1365	      width: 100%;
+  1366	      border: 0;
+  1367	      background: transparent;
+  1368	      color: var(--text);
+  1369	      padding: 9px 11px;
+  1370	      border-radius: var(--r-sm);
+  1371	      font-size: 13px;
+  1372	      font-weight: 500;
+  1373	      text-align: left;
+  1374	      cursor: pointer;
+  1375	      transition: background 0.15s var(--ease-out), transform 0.14s 
+var(--ease-out);
+  1376	    }
+  1377	
+  1378	    .add-opt:hover { background: var(--bg-hover); }
+  1379	    .add-opt:active { transform: scale(0.98); }
+  1380	    .add-opt svg { width: 15px; height: 15px; color: 
+var(--accent-warm); flex-shrink: 0; }
+  1381	
+  1382	    .composer {
+  1383	      position: relative;
+  1384	      display: flex;
+  1385	      align-items: flex-end;
+  1386	      gap: 8px;
+  1387	      padding: 8.5px 10px 8.5px 9px;
+  1388	      border-radius: var(--r-lg);
+  1389	      background: linear-gradient(180deg, rgba(26, 23, 20, 0.94), 
+rgba(21, 19, 17, 0.96));
+  1390	      border: 1px solid var(--line-strong);
+  1391	      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 
+rgba(255, 255, 255, 0.035);
+  1392	      overflow: hidden;
+  1393	      transition: border-color 0.24s var(--ease-out), box-shadow 
+0.28s var(--ease-out), background 0.24s var(--ease-out);
+  1394	    }
+  1395	
+  1396	    .composer:focus-within {
+  1397	      border-color: rgba(207, 97, 67, 0.42);
+  1398	      background: linear-gradient(180deg, rgba(30, 26, 23, 0.96), 
+rgba(24, 21, 19, 0.98));
+  1399	      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38), 0 0 0 3px 
+rgba(207, 97, 67, 0.08);
+  1400	    }
+  1401	
+  1402	    .composer.typing {
+  1403	      border-color: rgba(207, 97, 67, 0.56);
+  1404	    }
+  1405	
+  1406	    .composer.voice-active {
+  1407	      border-color: rgba(207, 97, 67, 0.7);
+  1408	      background: linear-gradient(180deg, rgba(35, 26, 23, 0.96), 
+rgba(26, 20, 18, 0.98));
+  1409	      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42), 0 0 0 3px 
+rgba(207, 97, 67, 0.14);
+  1410	    }
+  1411	
+  1412	    .plus-btn, .mic-btn {
+  1413	      width: 31px;
+  1414	      height: 31px;
+  1415	      border: 0;
+  1416	      border-radius: 50%;
+  1417	      background: transparent;
+  1418	      color: var(--text-3);
+  1419	      font-size: 18px;
+  1420	      line-height: 1;
+  1421	      display: grid;
+  1422	      place-items: center;
+  1423	      cursor: pointer;
+  1424	      flex-shrink: 0;
+  1425	      transition: background 0.18s var(--ease-out), color 0.18s 
+var(--ease-out), transform 0.24s var(--ease-spring), box-shadow 0.22s 
+var(--ease-out);
+  1426	    }
+  1427	
+  1428	    .plus-btn { background: rgba(255, 255, 255, 0.04); color: 
+var(--text-2); }
+  1429	    .plus-btn:hover { background: var(--bg-active); color: 
+var(--text); }
+  1430	    .plus-btn:active { transform: scale(0.92); }
+  1431	    .plus-btn.open {
+  1432	      background: var(--accent-soft);
+  1433	      color: var(--accent-warm);
+  1434	      transform: rotate(45deg);
+  1435	    }
+  1436	
+  1437	    .mic-btn {
+  1438	      position: relative;
+  1439	      touch-action: none;
+  1440	      user-select: none;
+  1441	      -webkit-user-select: none;
+  1442	      -webkit-touch-callout: none;
+  1443	    }
+  1444	    .mic-btn svg { width: 15px; height: 15px; flex-shrink: 0; 
+transition: transform 0.2s var(--ease-spring); }
+  1445	    .mic-btn:hover { background: rgba(255, 255, 255, 0.04); color: 
+var(--text-2); }
+  1446	    .mic-btn:active { transform: scale(0.93); }
+  1447	
+  1448	    .mic-btn.listening {
+  1449	      background: var(--accent);
+  1450	      color: #fff;
+  1451	      transform: scale(1.06);
+  1452	      box-shadow: 0 0 0 4px rgba(207, 97, 67, 0.22);
+  1453	    }
+  1454	
+  1455	    .mic-btn.listening svg {
+  1456	      transform: scale(1.06);
+  1457	    }
+  1458	
+  1459	    #prompt {
+  1460	      flex: 1;
+  1461	      border: 0;
+  1462	      outline: 0;
+  1463	      background: transparent;
+  1464	      color: var(--text);
+  1465	      font-family: var(--font-sans);
+  1466	      font-size: 14.5px;
+  1467	      font-weight: 450;
+  1468	      line-height: 1.54;
+  1469	      max-height: 140px;
+  1470	      padding: 5px 0;
+  1471	      resize: none;
+  1472	      letter-spacing: -0.009em;
+  1473	    }
+  1474	
+  1475	    #prompt:focus-visible { outline: none; }
+  1476	    #prompt::placeholder { color: var(--text-4); }
+  1477	
+  1478	    .send-btn {
+  1479	      width: 31px;
+  1480	      height: 31px;
+  1481	      border: 0;
+  1482	      border-radius: 50%;
+  1483	      background: var(--accent);
+  1484	      color: #fff;
+  1485	      font-size: 13px;
+  1486	      font-weight: 700;
+  1487	      display: grid;
+  1488	      place-items: center;
+  1489	      cursor: pointer;
+  1490	      flex-shrink: 0;
+  1491	      transition: opacity 0.18s var(--ease-out), transform 0.22s 
+var(--ease-spring), box-shadow 0.22s var(--ease-out), background 0.18s 
+var(--ease-out);
+  1492	    }
+  1493	
+  1494	    .send-btn:not(:disabled):not(.stop) {
+  1495	      box-shadow: 0 2px 12px rgba(207, 97, 67, 0.34);
+  1496	    }
+  1497	
+  1498	    .composer.typing .send-btn:not(:disabled):not(.stop) {
+  1499	      transform: scale(1.04);
+  1500	      box-shadow: 0 3px 16px rgba(207, 97, 67, 0.46);
+  1501	    }
+  1502	
+  1503	    .send-btn:hover:not(:disabled) {
+  1504	      background: var(--accent-warm);
+  1505	      transform: translateY(-0.5px);
+  1506	    }
+  1507	    .send-btn:active:not(:disabled) { transform: scale(0.92); }
+  1508	    .send-btn:disabled { opacity: 0.2; cursor: default; box-shadow: 
+none; }
+  1509	    .send-btn.stop { background: var(--text-2); color: var(--bg); 
+font-size: 11px; border-radius: var(--r-sm); }
+  1510	
+  1511	    .backdrop {
+  1512	      display: none;
+  1513	      position: fixed;
+  1514	      inset: 0;
+  1515	      background: rgba(0, 0, 0, 0.58);
+  1516	      backdrop-filter: blur(3px);
+  1517	      -webkit-backdrop-filter: blur(3px);
+  1518	      z-index: 30;
+  1519	      animation: fadeOnly 0.22s var(--ease-smooth);
+  1520	    }
+  1521	    .backdrop.show { display: block; }
+  1522	
+  1523	    @keyframes fadeOnly {
+  1524	      from { opacity: 0; }
+  1525	      to { opacity: 1; }
+  1526	    }
+  1527	
+  1528	    /* ─── MODALS 
+──────────────────────────
+──────────────────── */
+  1529	    .modal-backdrop {
+  1530	      display: none;
+  1531	      position: fixed;
+  1532	      inset: 0;
+  1533	      background: rgba(0, 0, 0, 0.74);
+  1534	      backdrop-filter: blur(6px);
+  1535	      -webkit-backdrop-filter: blur(6px);
+  1536	      z-index: 60;
+  1537	      padding: 16px;
+  1538	      align-items: center;
+  1539	      justify-content: center;
+  1540	      animation: fadeOnly 0.2s var(--ease-smooth);
+  1541	    }
+  1542	    .modal-backdrop.show { display: flex; }
+  1543	
+  1544	    .modal-card {
+  1545	      width: min(860px, 100%);
+  1546	      height: min(82dvh, 720px);
+  1547	      background: var(--bg-elev);
+  1548	      border: 1px solid var(--line-strong);
+  1549	      border-radius: var(--r-lg);
+  1550	      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  1551	      display: flex;
+  1552	      flex-direction: column;
+  1553	      overflow: hidden;
+  1554	      animation: modalCardIn 0.28s var(--ease-out) both;
+  1555	    }
+  1556	
+  1557	    .sys-card {
+  1558	      width: min(540px, 100%);
+  1559	      background: var(--bg-elev);
+  1560	      border: 1px solid var(--line-strong);
+  1561	      border-radius: var(--r-lg);
+  1562	      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  1563	      display: flex;
+  1564	      flex-direction: column;
+  1565	      overflow: hidden;
+  1566	      animation: modalCardIn 0.28s var(--ease-out) both;
+  1567	    }
+  1568	
+  1569	    @keyframes modalCardIn {
+  1570	      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  1571	      to { opacity: 1; transform: translateY(0) scale(1); }
+  1572	    }
+  1573	
+  1574	    .sys-body {
+  1575	      padding: 14px;
+  1576	      display: flex;
+  1577	      flex-direction: column;
+  1578	      gap: 10px;
+  1579	    }
+  1580	
+  1581	    .sys-textarea {
+  1582	      width: 100%;
+  1583	      min-height: 150px;
+  1584	      max-height: 50dvh;
+  1585	      resize: vertical;
+  1586	      padding: 11px 13px;
+  1587	      border-radius: var(--r-md);
+  1588	      border: 1px solid var(--line-strong);
+  1589	      background: var(--bg);
+  1590	      color: var(--text);
+  1591	      font-size: 13.5px;
+  1592	      line-height: 1.58;
+  1593	      outline: none;
+  1594	      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s 
+var(--ease-out);
+  1595	    }
+  1596	
+  1597	    .sys-textarea:focus {
+  1598	      border-color: rgba(207, 97, 67, 0.55);
+  1599	      box-shadow: 0 0 0 3px rgba(207, 97, 67, 0.1);
+  1600	    }
+  1601	
+  1602	    .sys-foot {
+  1603	      display: flex;
+  1604	      align-items: center;
+  1605	      justify-content: space-between;
+  1606	      gap: 10px;
+  1607	      padding: 10px 14px;
+  1608	      border-top: 1px solid var(--line);
+  1609	    }
+  1610	
+  1611	    .camera-card {
+  1612	      width: min(520px, 100%);
+  1613	      max-height: 90dvh;
+  1614	      background: var(--bg-elev);
+  1615	      border: 1px solid var(--line-strong);
+  1616	      border-radius: var(--r-lg);
+  1617	      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  1618	      display: flex;
+  1619	      flex-direction: column;
+  1620	      overflow: hidden;
+  1621	      animation: modalCardIn 0.28s var(--ease-out) both;
+  1622	    }
+  1623	
+  1624	    .modal-head {
+  1625	      display: flex;
+  1626	      align-items: center;
+  1627	      justify-content: space-between;
+  1628	      padding: 10.5px 14px;
+  1629	      border-bottom: 1px solid var(--line);
+  1630	      font-size: 13px;
+  1631	      font-weight: 600;
+  1632	      color: var(--text);
+  1633	    }
+  1634	
+  1635	    .modal-frame { flex: 1; width: 100%; border: 0; background: #fff; 
+}
+  1636	
+  1637	    .camera-stage {
+  1638	      position: relative;
+  1639	      background: #080706;
+  1640	      display: flex;
+  1641	      flex-direction: column;
+  1642	      align-items: center;
+  1643	      justify-content: center;
+  1644	      min-height: 240px;
+  1645	      max-height: 62dvh;
+  1646	      overflow: hidden;
+  1647	      padding: 12px;
+  1648	      text-align: center;
+  1649	    }
+  1650	
+  1651	    .camera-stage video {
+  1652	      width: 100%;
+  1653	      max-height: 56dvh;
+  1654	      object-fit: cover;
+  1655	      display: block;
+  1656	      border-radius: var(--r-sm);
+  1657	    }
+  1658	    .camera-stage video.hidden { display: none; }
+  1659	
+  1660	    .camera-err {
+  1661	      display: none;
+  1662	      flex-direction: column;
+  1663	      align-items: center;
+  1664	      gap: 10px;
+  1665	      font-size: 13px;
+  1666	      color: var(--text-2);
+  1667	      line-height: 1.5;
+  1668	      max-width: 360px;
+  1669	    }
+  1670	    .camera-err.show { display: flex; }
+  1671	
+  1672	    .camera-foot {
+  1673	      display: flex;
+  1674	      align-items: center;
+  1675	      justify-content: space-between;
+  1676	      gap: 10px;
+  1677	      padding: 12px 14px;
+  1678	      border-top: 1px solid var(--line);
+  1679	    }
+  1680	
+  1681	    .cam-btn {
+  1682	      padding: 8px 14px;
+  1683	      border-radius: var(--r-sm);
+  1684	      border: 1px solid var(--line-strong);
+  1685	      background: var(--bg-hover);
+  1686	      color: var(--text);
+  1687	      font-size: 13px;
+  1688	      font-weight: 500;
+  1689	      cursor: pointer;
+  1690	      transition: background 0.16s var(--ease-out), border-color 
+0.16s var(--ease-out), transform 0.14s var(--ease-spring);
+  1691	    }
+  1692	    .cam-btn:hover { background: var(--bg-active); border-color: 
+rgba(240, 235, 225, 0.22); }
+  1693	    .cam-btn:active { transform: scale(0.96); }
+  1694	    .cam-btn:disabled { opacity: 0.35; cursor: default; }
+  1695	    .cam-btn.primary {
+  1696	      background: var(--accent);
+  1697	      border-color: var(--accent);
+  1698	      color: #fff;
+  1699	      font-weight: 600;
+  1700	    }
+  1701	    .cam-btn.primary:hover:not(:disabled) { background: 
+var(--accent-warm); border-color: var(--accent-warm); }
+  1702	
+  1703	    @media (prefers-reduced-motion: reduce) {
+  1704	      *, *::before, *::after {
+  1705	        animation-duration: 0.01ms !important;
+  1706	        animation-iteration-count: 1 !important;
+  1707	        transition-duration: 0.01ms !important;
+  1708	        scroll-behavior: auto !important;
+  1709	      }
+  1710	    }
+  1711	
+  1712	    @media (max-width: 820px) {
+  1713	      .sidebar {
+  1714	        position: fixed;
+  1715	        top: 0;
+  1716	        bottom: 0;
+  1717	        left: 0;
+  1718	        transform: translateX(-100%);
+  1719	      }
+  1720	      .sidebar.open { transform: translateX(0); box-shadow: 16px 0 
+48px rgba(0, 0, 0, 0.55); }
+  1721	      .topbar { padding-left: 14px; padding-right: 14px; }
+  1722	      .top-action-label { display: none; }
+  1723	      .stream { padding: 0 14px; }
+  1724	      .composer-wrap { padding: 4px 14px calc(12px + 
+env(safe-area-inset-bottom)); }
+  1725	      .tool { padding: 5px 9px 5px 7px; font-size: 11.5px; }
+  1726	      .tool svg { width: 13px; height: 13px; }
+  1727	      .voice-hud-hint { display: none; }
+  1728	    }
+  1729	
+  1730	    @media (min-width: 821px) {
+  1731	      #menuBtn, #closeSidebarBtn { display: none; }
+  1732	      .backdrop { display: none !important; }
+  1733	    }
+  1734	  </style>
+  1735	</head>
+  1736	<body>
+  1737	  <div class="app">
+  1738	    <div id="backdrop" class="backdrop"></div>
+  1739	
+  1740	    <aside id="sidebar" class="sidebar">
+  1741	      <div class="sidebar-head">
+  1742	        <div class="brand"><span 
+class="brand-dot"></span><span>cortex</span></div>
+  1743	        <button id="closeSidebarBtn" class="icon-btn" type="button" 
+title="Закрыть">✕</button>
+  1744	      </div>
+  1745	      <button id="newChatBtn" class="new-chat" type="button"><span 
+class="plus">＋</span><span>Новый чат</span></button>
+  1746	      <div class="chat-search-wrap">
+  1747	        <input id="chatSearch" class="chat-search" type="search" 
+placeholder="Поиск по чатам…" aria-label="Поиск по 
+чатам" />
+  1748	      </div>
+  1749	      <div class="sidebar-label">История</div>
+  1750	      <div id="chatList" class="chat-list"></div>
+  1751	      <div class="sidebar-foot">
+  1752	        <span class="dot" id="footDot"></span>
+  1753	        <span id="footStatus">Готов к работе</span>
+  1754	      </div>
+  1755	    </aside>
+  1756	
+  1757	    <main class="main">
+  1758	      <header class="topbar">
+  1759	        <div class="topbar-left">
+  1760	          <button id="menuBtn" class="icon-btn" type="button" 
+aria-label="Меню">☰</button>
+  1761	          <div id="chatTitle" class="chat-title">cortex</div>
+  1762	        </div>
+  1763	        <div class="topbar-right">
+  1764	          <button id="sysPromptBtn" class="top-action-btn" 
+type="button" title="Системная инструкция для чата">
+  1765	            <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1766	              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 
+1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 
+2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 
+2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 
+1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 
+1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 
+1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 
+0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+  1767	              <circle cx="12" cy="12" r="3"/>
+  1768	            </svg>
+  1769	            <span class="top-action-label">Инструкция</span>
+  1770	          </button>
+  1771	          <button id="exportMdBtn" class="top-action-btn" 
+type="button" title="Скачать чат в Markdown">
+  1772	            <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1773	              <path d="M12 3v12"/>
+  1774	              <path d="m7 10 5 5 5-5"/>
+  1775	              <path d="M5 20h14"/>
+  1776	            </svg>
+  1777	            <span class="top-action-label">.md</span>
+  1778	          </button>
+  1779	          <div id="status" class="status"><span 
+class="status-dot"></span><span id="statusText">готов</span></div>
+  1780	        </div>
+  1781	      </header>
+  1782	
+  1783	      <section id="stream" class="stream" aria-live="polite">
+  1784	        <div id="flowerStage" class="flower-stage" aria-hidden="true">
+  1785	          <svg viewBox="0 0 400 400" role="img" aria-label="Cortex">
+  1786	            <defs>
+  1787	              <radialGradient id="glow">
+  1788	                <stop offset="0" stop-color="#e0643a" 
+stop-opacity="0.46" />
+  1789	                <stop offset="0.55" stop-color="#cf6143" 
+stop-opacity="0.16" />
+  1790	                <stop offset="1" stop-color="#cf6143" 
+stop-opacity="0" />
+  1791	              </radialGradient>
+  1792	              <path id="petal" d="M0,-8 C30,-40 34,-100 0,-135 
+C-34,-100 -30,-40 0,-8 Z" />
+  1793	            </defs>
+  1794	            <g id="flower">
+  1795	              <circle id="glowc" r="190" fill="url(#glow)" 
+opacity="0" />
+  1796	              <g id="halo"></g>
+  1797	              <g id="petals"></g>
+  1798	              <g id="inner"></g>
+  1799	              <circle id="ring" r="22" fill="none" stroke="#ece6db" 
+stroke-width="1.5" opacity="0" />
+  1800	              <circle id="dot" r="10" fill="#ece6db" />
+  1801	            </g>
+  1802	            <text id="word" x="200" y="318" text-anchor="middle"
+  1803	                  font-family="Cormorant Garamond, Georgia, serif"
+  1804	                  font-weight="600" font-size="52" 
+letter-spacing="12" fill="#ece6db"></text>
+  1805	          </svg>
+  1806	          <div id="introGreeting" class="intro-greeting">
+  1807	            <span class="line1">Чем могу помочь</span>
+  1808	            <span class="line2">сегодня?</span>
+  1809	          </div>
+  1810	        </div>
+  1811	      </section>
+  1812	
+  1813	      <button id="scrollBtn" class="scroll-btn" type="button" 
+title="Вниз" aria-label="Прокрутить вниз">
+  1814	        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" 
+aria-hidden="true">
+  1815	          <path d="M12 5v14"/>
+  1816	          <path d="m6 13 6 6 6-6"/>
+  1817	        </svg>
+  1818	      </button>
+  1819	
+  1820	      <div class="composer-wrap">
+  1821	        <div class="composer-inner">
+  1822	          <div id="voiceHud" class="voice-hud" role="status" 
+aria-live="polite">
+  1823	            <div class="voice-hud-left">
+  1824	              <div class="voice-bars" aria-hidden="true">
+  1825	                <span></span><span></span><span></span><span></span>
+  1826	              </div>
+  1827	              <span class="voice-hud-label">Запись 
+голоса</span>
+  1828	              <span id="voicePreview" 
+class="voice-hud-preview">Говорите…</span>
+  1829	            </div>
+  1830	            <span class="voice-hud-hint">Отпустите для 
+отправки</span>
+  1831	          </div>
+  1832	
+  1833	          <div id="attStrip" class="att-strip" 
+aria-label="Вложения"></div>
+  1834	
+  1835	          <div id="addMenu" class="add-menu" role="menu" 
+aria-label="Добавить вложение">
+  1836	            <button id="pickPhotoBtn" class="add-opt" type="button" 
+role="menuitem">
+  1837	              <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1838	                <rect width="18" height="18" x="3" y="3" rx="2" 
+ry="2"/>
+  1839	                <circle cx="9" cy="9" r="2"/>
+  1840	                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+  1841	              </svg>
+  1842	              <span>Фото</span>
+  1843	            </button>
+  1844	            <button id="pickCameraBtn" class="add-opt" type="button" 
+role="menuitem">
+  1845	              <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1846	                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 
+2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/>
+  1847	                <circle cx="12" cy="13" r="3"/>
+  1848	              </svg>
+  1849	              <span>Открыть камеру</span>
+  1850	            </button>
+  1851	            <button id="pickFilesBtn" class="add-opt" type="button" 
+role="menuitem">
+  1852	              <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1853	                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 
+2 0 0 0 2-2V7Z"/>
+  1854	                <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+  1855	              </svg>
+  1856	              <span>Файлы</span>
+  1857	            </button>
+  1858	          </div>
+  1859	
+  1860	          <input id="photoInput" type="file" accept="image/*" 
+multiple hidden />
+  1861	          <input id="cameraFallbackInput" type="file" 
+accept="image/*" capture hidden />
+  1862	          <input id="filesInput" type="file" accept="*/*" multiple 
+hidden />
+  1863	
+  1864	          <div class="tools" role="toolbar" 
+aria-label="Инструменты">
+  1865	            <button id="toolReasoning" class="tool" type="button" 
+aria-pressed="false" title="Рассуждение — модель 
+будет думать пошагово">
+  1866	              <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1867	                <path d="M12 4.5a3.5 3.5 0 0 0-3.5 3.5c0 .5.1 1 .3 
+1.4A3.5 3.5 0 0 0 6 12.6c0 .9.4 1.8 1 2.4A3 3 0 0 0 6 17.3 3 3 0 0 0 9 20.3a3 
+3 0 0 0 3-3V4.5Z"/>
+  1868	                <path d="M12 4.5A3.5 3.5 0 0 1 15.5 8c0 .5-.1 1-.3 
+1.4A3.5 3.5 0 0 1 18 12.6c0 .9-.4 1.8-1 2.4A3 3 0 0 1 18 17.3a3 3 0 0 1-3 3 3 
+3 0 0 1-3-3V4.5Z"/>
+  1869	              </svg>
+  1870	              <span class="label">Рассуждение</span>
+  1871	            </button>
+  1872	            <button id="toolSearch" class="tool" type="button" 
+aria-pressed="false" title="Поиск — искать в 
+интернете">
+  1873	              <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1874	                <circle cx="10.5" cy="10.5" r="6.5"/>
+  1875	                <path d="m20 20-4.8-4.8"/>
+  1876	              </svg>
+  1877	              <span class="label">Поиск</span>
+  1878	            </button>
+  1879	          </div>
+  1880	
+  1881	          <form id="composerForm" class="composer">
+  1882	            <button id="plusBtn" class="plus-btn" type="button" 
+aria-expanded="false" aria-controls="addMenu" title="Добавить 
+фото, камеру или файл">+</button>
+  1883	            <textarea id="prompt" rows="1" 
+placeholder="Спросите cortex…"></textarea>
+  1884	            <button id="micBtn" class="mic-btn" type="button" 
+title="Удерживайте для голосового ввода, 
+отпустите для отправки" 
+aria-label="Удерживайте для голосового ввода">
+  1885	              <svg viewBox="0 0 24 24" fill="none" 
+stroke="currentColor" stroke-width="1.8" stroke-linecap="round" 
+stroke-linejoin="round" aria-hidden="true">
+  1886	                <rect width="6" height="11" x="9" y="3" rx="3"/>
+  1887	                <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+  1888	                <line x1="12" x2="12" y1="18" y2="21"/>
+  1889	                <line x1="8" x2="16" y1="21" y2="21"/>
+  1890	              </svg>
+  1891	            </button>
+  1892	            <button id="sendBtn" class="send-btn" type="submit" 
+title="Отправить" disabled>↑</button>
+  1893	          </form>
+  1894	        </div>
+  1895	      </div>
+  1896	    </main>
+  1897	  </div>
+  1898	
+  1899	  <div id="sysModal" class="modal-backdrop" role="dialog" 
+aria-modal="true" aria-label="Системная инструкция">
+  1900	    <div class="sys-card">
+  1901	      <div class="modal-head">
+  1902	        <span>Системная инструкция чата</span>
+  1903	        <button id="closeSysBtn" class="icon-btn" type="button" 
+title="Закрыть">✕</button>
+  1904	      </div>
+  1905	      <div class="sys-body">
+  1906	        <textarea id="sysTextarea" class="sys-textarea" 
+placeholder="Например: Отвечай кратко и по делу. 
+Если привожу код, используй современный 
+стандарт без лишних комментариев."></textarea>
+  1907	      </div>
+  1908	      <div class="sys-foot">
+  1909	        <button id="clearSysBtn" class="cam-btn" 
+type="button">Очистить</button>
+  1910	        <button id="saveSysBtn" class="cam-btn primary" 
+type="button">Сохранить</button>
+  1911	      </div>
+  1912	    </div>
+  1913	  </div>
+  1914	
+  1915	  <div id="cameraModal" class="modal-backdrop" role="dialog" 
+aria-modal="true" aria-label="Камера">
+  1916	    <div class="camera-card">
+  1917	      <div class="modal-head">
+  1918	        <span>Камера</span>
+  1919	        <button id="closeCameraBtn" class="icon-btn" type="button" 
+title="Закрыть">✕</button>
+  1920	      </div>
+  1921	      <div class="camera-stage">
+  1922	        <video id="cameraVideo" autoplay playsinline muted></video>
+  1923	        <div id="cameraErr" class="camera-err">
+  1924	          <div id="cameraErrText">Камера 
+недоступна.</div>
+  1925	          <button id="cameraManualPickBtn" class="cam-btn" 
+type="button">Выбрать фото / снимок</button>
+  1926	        </div>
+  1927	      </div>
+  1928	      <div class="camera-foot">
+  1929	        <button id="switchCamBtn" class="cam-btn" 
+type="button">Развернуть</button>
+  1930	        <button id="snapBtn" class="cam-btn primary" type="button" 
+disabled>Снять</button>
+  1931	      </div>
+  1932	    </div>
+  1933	  </div>
+  1934	
+  1935	  <div id="previewModal" class="modal-backdrop" role="dialog" 
+aria-modal="true" aria-label="Предпросмотр HTML">
+  1936	    <div class="modal-card">
+  1937	      <div class="modal-head">
+  1938	        <span>Предпросмотр HTML</span>
+  1939	        <button id="closePreviewBtn" class="icon-btn" type="button" 
+title="Закрыть">✕</button>
+  1940	      </div>
+  1941	      <iframe id="previewFrame" class="modal-frame" 
+sandbox="allow-scripts"></iframe>
+  1942	    </div>
+  1943	  </div>
+  1944	
+  1945	  <script>
+  1946	    /* ─── Intro Animation (Only on First Visit) 
+────────────── */
+  1947	    (function () {
+  1948	      "use strict";
+  1949	      const FIRST_VISIT_KEY = "cortex_first_visit_done_v1";
+  1950	      const NS = "http://www.w3.org/2000/svg";
+  1951	      const T = 6.5;
+  1952	      const ANG = [0, 135, 270, 45, 180, 315, 90, 225];
+  1953	      const START = [0.7, 1.4, 1.65, 1.9, 2.25, 2.5, 2.95, 3.15];
+  1954	      const DUR = 0.55;
+  1955	      const LETTERS = "cortex".split("");
+  1956	
+  1957	      const clamp = (x) => Math.max(0, Math.min(1, x));
+  1958	      const out = (p) => 1 - Math.pow(1 - p, 3);
+  1959	      const back = (p) => { const c = 1.4; return 1 + (c + 1) * 
+Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+  1960	      const inOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 
+* p + 2, 3) / 2);
+  1961	
+  1962	      const petalsGroup = document.getElementById("petals");
+  1963	      const innerGroup = document.getElementById("inner");
+  1964	      const haloGroup = document.getElementById("halo");
+  1965	      const petals = [];
+  1966	      const inner = [];
+  1967	      const halos = [];
+  1968	
+  1969	      function mk(tag, attrs, parent) {
+  1970	        const el = document.createElementNS(NS, tag);
+  1971	        for (const k in attrs) el.setAttribute(k, attrs[k]);
+  1972	        parent.appendChild(el);
+  1973	        return el;
+  1974	      }
+  1975	
+  1976	      ANG.forEach(() => {
+  1977	        petals.push(mk("use", { href: "#petal", fill: "#cf6143", 
+"fill-opacity": "0.95", stroke: "#7a3420", "stroke-width": "1" }, 
+petalsGroup));
+  1978	        halos.push(mk("use", { href: "#petal", fill: "none", stroke: 
+"#3b2018", "stroke-width": "1.6" }, haloGroup));
+  1979	        inner.push(mk("use", { href: "#petal", fill: "#8a3b24", 
+"fill-opacity": "0.5", stroke: "#6f2e1b", "stroke-width": "1.2" }, 
+innerGroup));
+  1980	      });
+  1981	
+  1982	      const word = document.getElementById("word");
+  1983	      const spans = LETTERS.map((ch) => {
+  1984	        const s = mk("tspan", { "fill-opacity": "0" }, word);
+  1985	        s.textContent = ch;
+  1986	        return s;
+  1987	      });
+  1988	
+  1989	      const flower = document.getElementById("flower");
+  1990	      const dot = document.getElementById("dot");
+  1991	      const ring = document.getElementById("ring");
+  1992	      const glow = document.getElementById("glowc");
+  1993	      const stage = document.getElementById("flowerStage");
+  1994	
+  1995	      function hasSeenFirstVisit() {
+  1996	        try {
+  1997	          return localStorage.getItem(FIRST_VISIT_KEY) === "1";
+  1998	        } catch (_) {
+  1999	          return false;
+  2000	        }
+  2001	      }
+  2002	
+  2003	      function markFirstVisitSeen() {
+  2004	        try {
+  2005	          localStorage.setItem(FIRST_VISIT_KEY, "1");
+  2006	        } catch (_) {}
+  2007	      }
+  2008	
+  2009	      function hideImmediately() {
+  2010	        stage.classList.remove("settled", "dismissed");
+  2011	        stage.classList.add("hidden");
+  2012	      }
+  2013	
+  2014	      function render(t) {
+  2015	        dot.setAttribute("r", (10 * out(clamp(t / 0.45))).toFixed(2));
+  2016	        const rp = out(clamp((t - 0.15) / 0.52));
+  2017	        const rf = 1 - clamp((t - 3.75) / 0.45);
+  2018	        ring.setAttribute("r", (10 + 12 * rp).toFixed(2));
+  2019	        ring.setAttribute("opacity", (0.5 * rp * rf).toFixed(3));
+  2020	
+  2021	        ANG.forEach((angle, i) => {
+  2022	          const p = clamp((t - START[i]) / DUR);
+  2023	          const s = Math.max(back(p), 0.0001);
+  2024	          const rot = angle - 28 * (1 - out(p));
+  2025	          petals[i].setAttribute("transform", "rotate(" + 
+rot.toFixed(2) + ") scale(" + s.toFixed(4) + ")");
+  2026	          petals[i].setAttribute("opacity", clamp(p * 4).toFixed(3));
+  2027	
+  2028	          const q = clamp((t - START[i] - 0.11) / DUR);
+  2029	          const s2 = Math.max(out(q) * 0.58, 0.0001);
+  2030	          inner[i].setAttribute("transform", "rotate(" + (angle + 
+22.5) + ") scale(" + s2.toFixed(4) + ")");
+  2031	          inner[i].setAttribute("opacity", clamp(q * 3).toFixed(3));
+  2032	        });
+  2033	
+  2034	        const f = clamp((t - 3.7) / 0.52);
+  2035	        const pulse = 1 + 0.05 * Math.sin(Math.PI * f);
+  2036	        const ho = Math.sin(Math.PI * f) * 0.85;
+  2037	        halos.forEach((h, i) => {
+  2038	          h.setAttribute("transform", "rotate(" + ANG[i] + ") 
+scale(1.06)");
+  2039	          h.setAttribute("opacity", ho.toFixed(3));
+  2040	        });
+  2041	
+  2042	        const u = inOut(clamp((t - 4.2) / 0.82));
+  2043	        flower.setAttribute("transform", "translate(200 " + (200 - 52 
+* u).toFixed(2) + ") scale(" + ((1 - 0.4 * u) * pulse).toFixed(4) + ")");
+  2044	        spans.forEach((s, i) => {
+  2045	          s.setAttribute("fill-opacity", out(clamp((t - 4.45 - i * 
+0.1) / 0.38)).toFixed(3));
+  2046	        });
+  2047	
+  2048	        const g = inOut(clamp((t - 5.2) / 1.0));
+  2049	        glow.setAttribute("opacity", (g * (0.85 + 0.15 * Math.sin(t * 
+2.6))).toFixed(3));
+  2050	      }
+  2051	
+  2052	      const reduced = window.matchMedia && 
+window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  2053	      const alreadyVisited = hasSeenFirstVisit();
+  2054	
+  2055	      let animToken = 0;
+  2056	      let now = 0;
+  2057	      let last = 0;
+  2058	      let active = !alreadyVisited && !reduced;
+  2059	      let settled = false;
+  2060	      let dismissTimer = null;
+  2061	
+  2062	      function settle(token) {
+  2063	        if (token !== animToken || settled) return;
+  2064	        settled = true;
+  2065	        markFirstVisitSeen();
+  2066	        requestAnimationFrame(() => {
+  2067	          if (token !== animToken) return;
+  2068	          requestAnimationFrame(() => {
+  2069	            if (token === animToken) stage.classList.add("settled");
+  2070	          });
+  2071	        });
+  2072	      }
+  2073	
+  2074	      if (alreadyVisited) {
+  2075	        hideImmediately();
+  2076	      } else if (reduced) {
+  2077	        render(T);
+  2078	        markFirstVisitSeen();
+  2079	        stage.classList.add("settled");
+  2080	        settled = true;
+  2081	      } else {
+  2082	        render(0);
+  2083	      }
+  2084	
+  2085	      function tick(token, ts) {
+  2086	        if (token !== animToken || !active) return;
+  2087	        if (!stage.classList.contains("hidden")) {
+  2088	          const dt = last ? Math.min((ts - last) / 1000, 0.1) : 0;
+  2089	          now += dt;
+  2090	          if (now >= T) {
+  2091	            now = T;
+  2092	            render(T);
+  2093	            active = false;
+  2094	            settle(token);
+  2095	            return;
+  2096	          }
+  2097	          render(now);
+  2098	        }
+  2099	        last = ts;
+  2100	        requestAnimationFrame((nextTs) => tick(token, nextTs));
+  2101	      }
+  2102	
+  2103	      window.CortexFlower = {
+  2104	        reset() {
+  2105	          markFirstVisitSeen();
+  2106	          animToken += 1;
+  2107	          if (dismissTimer) {
+  2108	            clearTimeout(dismissTimer);
+  2109	            dismissTimer = null;
+  2110	          }
+  2111	          active = false;
+  2112	          settled = false;
+  2113	          hideImmediately();
+  2114	        },
+  2115	        dismiss() {
+  2116	          markFirstVisitSeen();
+  2117	          if (stage.classList.contains("hidden") || 
+stage.classList.contains("dismissed")) return;
+  2118	          stage.classList.add("dismissed");
+  2119	          if (dismissTimer) clearTimeout(dismissTimer);
+  2120	          dismissTimer = setTimeout(() => {
+  2121	            dismissTimer = null;
+  2122	            if (stage.classList.contains("dismissed")) 
+stage.classList.add("hidden");
+  2123	          }, 560);
+  2124	        }
+  2125	      };
+  2126	
+  2127	      if (active) {
+  2128	        const initialToken = animToken;
+  2129	        requestAnimationFrame((ts) => tick(initialToken, ts));
+  2130	      }
+  2131	    })();
+  2132	
+  2133	    /* ─── Cortex Client (Release) 
+──────────────────────────
+─── */
+  2134	    (function () {
+  2135	      "use strict";
+  2136	
+  2137	      const isHttpProtocol = 
+/^https?:$/i.test(window.location.protocol);
+  2138	      const API = isHttpProtocol ? window.location.origin : "";
+  2139	      const STORAGE_KEYS = {
+  2140	        activeChat: "cortex_active_chat_id",
+  2141	        tools: "cortex_tools",
+  2142	        draft: "cortex_draft",
+  2143	        cache: "cortex_history_cache",
+  2144	        sysPrompts: "cortex_sys_prompts"
+  2145	      };
+  2146	      const MAX_FILE_BYTES = 12 * 1024 * 1024;
+  2147	      const MAX_IMAGE_SIDE = 1600;
+  2148	      const REQUEST_TIMEOUT_MS = 60000;
+  2149	
+  2150	      const state = {
+  2151	        chatId: localStorage.getItem(STORAGE_KEYS.activeChat) || null,
+  2152	        chats: [],
+  2153	        historyCache: {},
+  2154	        sysPrompts: {},
+  2155	        searchQuery: "",
+  2156	        sending: false,
+  2157	        abort: null,
+  2158	        turnsWrap: null,
+  2159	        attachments: [],
+  2160	        menuOpen: false,
+  2161	        facingMode: "environment",
+  2162	        mediaStream: null,
+  2163	        cameraSessionToken: 0,
+  2164	        recognition: null,
+  2165	        holdPressed: false,
+  2166	        listening: false,
+  2167	        holdSendOnRelease: false,
+  2168	        voiceFinalText: "",
+  2169	        voiceInterimText: "",
+  2170	        voiceBaseText: "",
+  2171	        voiceReleaseTimer: null,
+  2172	        voiceLastHeardText: "",
+  2173	        typingTimer: null,
+  2174	        lastFocusedBeforeModal: null,
+  2175	        tools: { reasoning: false, search: false }
+  2176	      };
+  2177	
+  2178	      function safeParseJson(raw, fallback) {
+  2179	        if (!raw) return fallback;
+  2180	        try {
+  2181	          const parsed = JSON.parse(raw);
+  2182	          return parsed !== null && typeof parsed === "object" ? 
+parsed : fallback;
+  2183	        } catch (_) {
+  2184	          return fallback;
+  2185	        }
+  2186	      }
+  2187	
+  2188	      const savedTools = 
+safeParseJson(localStorage.getItem(STORAGE_KEYS.tools), {});
+  2189	      state.tools.reasoning = Boolean(savedTools.reasoning);
+  2190	      state.tools.search = Boolean(savedTools.search);
+  2191	      state.historyCache = 
+safeParseJson(localStorage.getItem(STORAGE_KEYS.cache), {});
+  2192	      state.sysPrompts = 
+safeParseJson(localStorage.getItem(STORAGE_KEYS.sysPrompts), {});
+  2193	
+  2194	      const $ = (id) => document.getElementById(id);
+  2195	      const el = {
+  2196	        sidebar: $("sidebar"),
+  2197	        backdrop: $("backdrop"),
+  2198	        menuBtn: $("menuBtn"),
+  2199	        closeSidebarBtn: $("closeSidebarBtn"),
+  2200	        newChatBtn: $("newChatBtn"),
+  2201	        chatSearch: $("chatSearch"),
+  2202	        chatList: $("chatList"),
+  2203	        chatTitle: $("chatTitle"),
+  2204	        sysPromptBtn: $("sysPromptBtn"),
+  2205	        exportMdBtn: $("exportMdBtn"),
+  2206	        status: $("status"),
+  2207	        statusText: $("statusText"),
+  2208	        footDot: $("footDot"),
+  2209	        footStatus: $("footStatus"),
+  2210	        stream: $("stream"),
+  2211	        flowerStage: $("flowerStage"),
+  2212	        scrollBtn: $("scrollBtn"),
+  2213	        form: $("composerForm"),
+  2214	        voiceHud: $("voiceHud"),
+  2215	        voicePreview: $("voicePreview"),
+  2216	        plusBtn: $("plusBtn"),
+  2217	        addMenu: $("addMenu"),
+  2218	        pickPhotoBtn: $("pickPhotoBtn"),
+  2219	        pickCameraBtn: $("pickCameraBtn"),
+  2220	        pickFilesBtn: $("pickFilesBtn"),
+  2221	        photoInput: $("photoInput"),
+  2222	        cameraFallbackInput: $("cameraFallbackInput"),
+  2223	        filesInput: $("filesInput"),
+  2224	        input: $("prompt"),
+  2225	        micBtn: $("micBtn"),
+  2226	        sendBtn: $("sendBtn"),
+  2227	        toolReasoning: $("toolReasoning"),
+  2228	        toolSearch: $("toolSearch"),
+  2229	        attStrip: $("attStrip"),
+  2230	        sysModal: $("sysModal"),
+  2231	        closeSysBtn: $("closeSysBtn"),
+  2232	        sysTextarea: $("sysTextarea"),
+  2233	        clearSysBtn: $("clearSysBtn"),
+  2234	        saveSysBtn: $("saveSysBtn"),
+  2235	        cameraModal: $("cameraModal"),
+  2236	        cameraVideo: $("cameraVideo"),
+  2237	        cameraErr: $("cameraErr"),
+  2238	        cameraErrText: $("cameraErrText"),
+  2239	        cameraManualPickBtn: $("cameraManualPickBtn"),
+  2240	        closeCameraBtn: $("closeCameraBtn"),
+  2241	        switchCamBtn: $("switchCamBtn"),
+  2242	        snapBtn: $("snapBtn"),
+  2243	        previewModal: $("previewModal"),
+  2244	        previewFrame: $("previewFrame"),
+  2245	        closePreviewBtn: $("closePreviewBtn")
+  2246	      };
+  2247	
+  2248	      /* ─── Storage & Context Helpers 
+──────────────────────────
+─ */
+  2249	      function compactAttachmentsForCache(atts) {
+  2250	        if (!Array.isArray(atts) || !atts.length) return [];
+  2251	        return atts.map((a) => ({
+  2252	          name: a.name || "file",
+  2253	          type: a.type || "application/octet-stream",
+  2254	          size: a.size || 0
+  2255	        }));
+  2256	      }
+  2257	
+  2258	      function compactCacheObject(cacheObj) {
+  2259	        const out = {};
+  2260	        Object.keys(cacheObj).forEach((k) => {
+  2261	          const arr = Array.isArray(cacheObj[k]) ? cacheObj[k] : [];
+  2262	          out[k] = arr.slice(-40).map((m) => ({
+  2263	            role: m.role,
+  2264	            content: String(m.content || "").slice(0, 12000),
+  2265	            reasoning: m.reasoning ? String(m.reasoning).slice(0, 
+6000) : "",
+  2266	            sources: Array.isArray(m.sources) ? m.sources.slice(0, 8) 
+: [],
+  2267	            attachments: compactAttachmentsForCache(m.attachments)
+  2268	          }));
+  2269	        });
+  2270	        return out;
+  2271	      }
+  2272	
+  2273	      function saveCache() {
+  2274	        const serialized = JSON.stringify(state.historyCache);
+  2275	        try {
+  2276	          localStorage.setItem(STORAGE_KEYS.cache, serialized);
+  2277	        } catch (_) {
+  2278	          state.historyCache = compactCacheObject(state.historyCache);
+  2279	          try {
+  2280	            localStorage.setItem(STORAGE_KEYS.cache, 
+JSON.stringify(state.historyCache));
+  2281	          } catch (_) {
+  2282	            const keys = Object.keys(state.historyCache);
+  2283	            if (keys.length > 5) {
+  2284	              keys.slice(0, keys.length - 5).forEach((k) => delete 
+state.historyCache[k]);
+  2285	              try { localStorage.setItem(STORAGE_KEYS.cache, 
+JSON.stringify(state.historyCache)); } catch (_) {}
+  2286	            }
+  2287	          }
+  2288	        }
+  2289	      }
+  2290	
+  2291	      function saveSysPrompts() {
+  2292	        try { localStorage.setItem(STORAGE_KEYS.sysPrompts, 
+JSON.stringify(state.sysPrompts)); } catch (_) {}
+  2293	      }
+  2294	
+  2295	      function sysKeyForCurrentChat() {
+  2296	        return state.chatId ? String(state.chatId) : "__draft__";
+  2297	      }
+  2298	
+  2299	      function getCurrentSysPrompt() {
+  2300	        return state.sysPrompts[sysKeyForCurrentChat()] || "";
+  2301	      }
+  2302	
+  2303	      function syncSysBtnState() {
+  2304	        el.sysPromptBtn.classList.toggle("has-sys", 
+Boolean(getCurrentSysPrompt()));
+  2305	      }
+  2306	
+  2307	      function setCurrentSysPrompt(val) {
+  2308	        const k = sysKeyForCurrentChat();
+  2309	        const trimmed = String(val || "").trim();
+  2310	        if (trimmed) state.sysPrompts[k] = trimmed;
+  2311	        else delete state.sysPrompts[k];
+  2312	        saveSysPrompts();
+  2313	        syncSysBtnState();
+  2314	      }
+  2315	
+  2316	      function appendCachedMsg(chatId, msg) {
+  2317	        if (!chatId) return;
+  2318	        const key = String(chatId);
+  2319	        if (!Array.isArray(state.historyCache[key])) 
+state.historyCache[key] = [];
+  2320	        state.historyCache[key].push({
+  2321	          role: msg.role,
+  2322	          content: msg.content,
+  2323	          reasoning: msg.reasoning || "",
+  2324	          sources: Array.isArray(msg.sources) ? msg.sources : [],
+  2325	          attachments: compactAttachmentsForCache(msg.attachments)
+  2326	        });
+  2327	        saveCache();
+  2328	      }
+  2329	
+  2330	      function setCachedMessages(chatId, msgs) {
+  2331	        if (!chatId) return;
+  2332	        state.historyCache[String(chatId)] = (Array.isArray(msgs) ? 
+msgs : []).map((m) => ({
+  2333	          role: m.role,
+  2334	          content: m.content ?? m.text ?? m.message ?? "",
+  2335	          reasoning: m.reasoning || "",
+  2336	          sources: Array.isArray(m.sources) ? m.sources : 
+(Array.isArray(m.citations) ? m.citations : []),
+  2337	          attachments: compactAttachmentsForCache(m.attachments)
+  2338	        }));
+  2339	        saveCache();
+  2340	      }
+  2341	
+  2342	      function migrateChatData(prevKey, nextKey) {
+  2343	        if (!nextKey || prevKey === nextKey) return;
+  2344	        let changed = false;
+  2345	        if (prevKey && Array.isArray(state.historyCache[prevKey])) {
+  2346	          const existingNext = 
+Array.isArray(state.historyCache[nextKey]) ? state.historyCache[nextKey] : [];
+  2347	          state.historyCache[nextKey] = 
+state.historyCache[prevKey].concat(existingNext);
+  2348	          delete state.historyCache[prevKey];
+  2349	          changed = true;
+  2350	        }
+  2351	        if (changed) saveCache();
+  2352	
+  2353	        if (prevKey && state.sysPrompts[prevKey] && 
+!state.sysPrompts[nextKey]) {
+  2354	          state.sysPrompts[nextKey] = state.sysPrompts[prevKey];
+  2355	          delete state.sysPrompts[prevKey];
+  2356	          saveSysPrompts();
+  2357	        }
+  2358	        syncSysBtnState();
+  2359	      }
+  2360	
+  2361	      function syncHeight() {
+  2362	        const h = window.visualViewport ? 
+window.visualViewport.height : window.innerHeight;
+  2363	        document.documentElement.style.setProperty("--app-height", h 
++ "px");
+  2364	      }
+  2365	
+  2366	      function setChatId(id) {
+  2367	        const prevKey = state.chatId ? String(state.chatId) : 
+"__draft__";
+  2368	        const nextId = id ? String(id) : null;
+  2369	        state.chatId = nextId;
+  2370	        if (nextId) {
+  2371	          try { localStorage.setItem(STORAGE_KEYS.activeChat, 
+nextId); } catch (_) {}
+  2372	          migrateChatData(prevKey, nextId);
+  2373	        } else {
+  2374	          try { localStorage.removeItem(STORAGE_KEYS.activeChat); } 
+catch (_) {}
+  2375	          syncSysBtnState();
+  2376	        }
+  2377	      }
+  2378	
+  2379	      function getChatId(item) {
+  2380	        return item && typeof item === "object" ? (item.id ?? 
+item.chat_id ?? null) : item;
+  2381	      }
+  2382	
+  2383	      function getChatTitle(item) {
+  2384	        const id = getChatId(item);
+  2385	        if (item && typeof item === "object" && (item.title || 
+item.name)) return String(item.title || item.name);
+  2386	        return id ? ("чат " + String(id).slice(0, 6)) : "cortex";
+  2387	      }
+  2388	
+  2389	      function isDefaultTitleText(titleText) {
+  2390	        const t = String(titleText || "").trim();
+  2391	        return !t || t === "cortex" || /^чат 
+[a-zA-Z0-9_-]{1,8}$/.test(t);
+  2392	      }
+  2393	
+  2394	      function registerChat(id, promptText) {
+  2395	        if (!id) return;
+  2396	        const nextKey = String(id);
+  2397	        const alreadyActive = String(state.chatId) === nextKey;
+  2398	        setChatId(nextKey);
+  2399	        const exists = state.chats.some((c) => String(getChatId(c)) 
+=== nextKey);
+  2400	        if (!exists) {
+  2401	          const base = (promptText || "").trim();
+  2402	          const short = base ? (base.length > 34 ? base.slice(0, 34) 
++ "…" : base) : ("чат " + nextKey.slice(0, 6));
+  2403	          state.chats.unshift({ id: nextKey, title: short });
+  2404	          if (!alreadyActive || 
+isDefaultTitleText(el.chatTitle.textContent)) {
+  2405	            el.chatTitle.textContent = short;
+  2406	          }
+  2407	        }
+  2408	        renderChatList();
+  2409	      }
+  2410	
+  2411	      function setStatus(mode, label) {
+  2412	        el.status.className = "status" + (mode ? " " + mode : "");
+  2413	        el.statusText.textContent = label;
+  2414	        el.footDot.className = "dot" + (mode === "busy" ? " busy" : 
+mode === "error" ? " err" : "");
+  2415	        el.footStatus.textContent =
+  2416	          mode === "busy" ? "Думает…" :
+  2417	          mode === "error" ? "Ошибка сети/сервера" :
+  2418	          mode === "stopped" ? "Остановлено" :
+  2419	          "Готов к работе";
+  2420	      }
+  2421	
+  2422	      function setDrawer(open) {
+  2423	        el.sidebar.classList.toggle("open", Boolean(open));
+  2424	        el.backdrop.classList.toggle("show", Boolean(open));
+  2425	      }
+  2426	
+  2427	      function setAddMenu(open) {
+  2428	        state.menuOpen = Boolean(open);
+  2429	        el.addMenu.classList.toggle("open", state.menuOpen);
+  2430	        el.plusBtn.classList.toggle("open", state.menuOpen);
+  2431	        el.plusBtn.setAttribute("aria-expanded", 
+String(state.menuOpen));
+  2432	      }
+  2433	
+  2434	      function dismissFlower() {
+  2435	        if (el.input.value.trim().length > 0 || 
+state.attachments.length > 0 || state.listening) {
+  2436	          window.CortexFlower.dismiss();
+  2437	        }
+  2438	      }
+  2439	
+  2440	      function triggerTypingPulse() {
+  2441	        if (!el.input.value.trim()) {
+  2442	          el.form.classList.remove("typing");
+  2443	          return;
+  2444	        }
+  2445	        el.form.classList.add("typing");
+  2446	        if (state.typingTimer) clearTimeout(state.typingTimer);
+  2447	        state.typingTimer = setTimeout(() => {
+  2448	          state.typingTimer = null;
+  2449	          el.form.classList.remove("typing");
+  2450	        }, 550);
+  2451	      }
+  2452	
+  2453	      function syncSend() {
+  2454	        if (state.sending) {
+  2455	          el.sendBtn.disabled = false;
+  2456	          el.sendBtn.classList.add("stop");
+  2457	          el.sendBtn.type = "button";
+  2458	          el.sendBtn.textContent = "■";
+  2459	          el.sendBtn.title = "Остановить";
+  2460	        } else {
+  2461	          const hasContent = Boolean(el.input.value.trim() || 
+state.attachments.length > 0);
+  2462	          el.sendBtn.disabled = !hasContent;
+  2463	          el.sendBtn.classList.remove("stop");
+  2464	          el.sendBtn.type = "submit";
+  2465	          el.sendBtn.textContent = "↑";
+  2466	          el.sendBtn.title = "Отправить";
+  2467	        }
+  2468	      }
+  2469	
+  2470	      function resizeInput() {
+  2471	        el.input.style.height = "auto";
+  2472	        el.input.style.height = Math.min(el.input.scrollHeight, 140) 
++ "px";
+  2473	        try { localStorage.setItem(STORAGE_KEYS.draft, 
+el.input.value); } catch (_) {}
+  2474	        dismissFlower();
+  2475	        syncSend();
+  2476	      }
+  2477	
+  2478	      function openModal(modalEl) {
+  2479	        state.lastFocusedBeforeModal = document.activeElement 
+instanceof HTMLElement ? document.activeElement : null;
+  2480	        modalEl.classList.add("show");
+  2481	      }
+  2482	
+  2483	      function closeModal(modalEl, afterClose) {
+  2484	        modalEl.classList.remove("show");
+  2485	        if (typeof afterClose === "function") afterClose();
+  2486	        if (state.lastFocusedBeforeModal && 
+document.body.contains(state.lastFocusedBeforeModal)) {
+  2487	          state.lastFocusedBeforeModal.focus();
+  2488	        }
+  2489	        state.lastFocusedBeforeModal = null;
+  2490	      }
+  2491	
+  2492	      function setErrorText(container, msg) {
+  2493	        container.innerHTML = "";
+  2494	        const span = document.createElement("span");
+  2495	        span.className = "err";
+  2496	        span.textContent = msg;
+  2497	        container.appendChild(span);
+  2498	      }
+  2499	
+  2500	      /* ─── Formatting, Math & Markdown Renderer 
+──────────────── */
+  2501	      function esc(s) {
+  2502	        return String(s ?? "")
+  2503	          .replace(/&/g, "&amp;")
+  2504	          .replace(/</g, "&lt;")
+  2505	          .replace(/>/g, "&gt;")
+  2506	          .replace(/"/g, "&quot;");
+  2507	      }
+  2508	
+  2509	      function sanitizeUrl(rawUrl) {
+  2510	        const clean = String(rawUrl || "").trim().replace(/&amp;/g, 
+"&");
+  2511	        if (!clean) return null;
+  2512	        if (/^(?:https?:\/\/|mailto:)/i.test(clean)) return clean;
+  2513	        if 
+(/^(?:\/|\.{1,2}\/|[a-zA-Z0-9._-][a-zA-Z0-9._/-]*)/.test(clean) && 
+!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean)) {
+  2514	          return clean;
+  2515	        }
+  2516	        return null;
+  2517	      }
+  2518	
