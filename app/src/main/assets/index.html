@@ -2510,7 +2510,9 @@
         const clean = String(rawUrl || "").trim().replace(/&amp;/g, "&");
         if (!clean) return null;
         if (/^(?:https?:\/\/|mailto:)/i.test(clean)) return clean;
-        if (/^(?:\/|\.{1,2}\/|[a-zA-Z0-9._-][a-zA-Z0-9._/-]*)/.test(clean) && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean)) {
+    const okPath = clean.startsWith("./") || clean.startsWith("../") || /^[a-zA-Z0-9._-][a-zA-Z0-9._/-]*$/.test(clean);
+    const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean);
+    if (okPath && !hasScheme) {
           return clean;
         }
         return null;
