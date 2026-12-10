@@ -2525,8 +2525,7 @@
         };
 
         let work = String(text ?? "");
-        work = work.replace(/`([^`
-]+)`/g, (_, code) => stash('<code class="inline">' + esc(code) + "</code>"));
+        work = work.replace(/`([^`]+)`/g, (_, code) => stash('<code class="inline">' + esc(code) + "</code>"));
         work = work.replace(/\$([^$
 ]{1,120})\$/g, (_, expr) => stash('<span class="math-inline">' + esc(expr.trim()) + "</span>"));
 
