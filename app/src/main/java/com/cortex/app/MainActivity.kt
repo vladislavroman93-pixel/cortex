@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.PermissionRequest
@@ -140,7 +141,7 @@ class MainActivity : ComponentActivity() {
         root.setBackgroundColor(Color.parseColor(BG))
         webView = WebView(this)
         webView.setBackgroundColor(Color.parseColor(BG))
-        webView.overScrollMode = WebView.OVER_SCROLL_NEVER
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
         root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
